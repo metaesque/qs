@@ -1,0 +1,9 @@
+{
+  "name": "qs",
+  "port": 7704,
+  "style": {
+    "module_imports": true,
+    "option_1b": true,
+    "single_sut_tests": true
+  }
+}

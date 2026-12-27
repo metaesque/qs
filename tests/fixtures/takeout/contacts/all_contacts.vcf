@@ -1,0 +1,26 @@
+BEGIN:VCARD
+VERSION:3.0
+FN:Ada Lovelace
+N:Lovelace;Ada;;;
+EMAIL;TYPE=WORK:ada@example.org
+item1.TEL;TYPE=CELL:+1 403 555 0101
+item1.X-ABLabel:
+ADR;TYPE=HOME:;;100 Range Rd;Hays;AB;T0K 1B0;Canada;CA
+PHOTO:https\://lh3.googleusercontent.com/contacts/ada
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+FN:Grace Hopper
+N:Hopper;Grace;;;
+EMAIL;TYPE=WORK:grace1@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+FN:Grace Hopper
+N:Hopper;Grace;;;
+EMAIL;TYPE=WORK:grace2@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+EMAIL;TYPE=HOME:solo@example.org
+END:VCARD

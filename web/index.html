@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MetaClaw QS Portal - Story Weaver and Telemetry</title>
+<link rel="stylesheet" href="/styles.css">
+
+<div class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <h1>MetaClaw QS Portal</h1>
+      <p class="subtitle">Story Weaver Digital Twin, Durable Memories, and Root Telemetry</p>
+    </div>
+    <div class="auth-bar">
+      <span id="auth-badge" class="badge">role: public</span>
+      <input id="token-input" type="password" placeholder="Bearer session or preview token">
+      <button id="btn-apply-token" type="button">Apply Token</button>
+      <button id="btn-clear-token" type="button" class="secondary">Clear</button>
+    </div>
+  </header>
+
+  <nav class="tabs" id="main-tabs">
+    <button type="button" class="tab active" data-tab="twin">Story Weaver Twin</button>
+    <button type="button" class="tab" data-tab="memories">Memories and Stories</button>
+    <button type="button" class="tab root-only hidden" data-tab="chats">Chat Search (Root)</button>
+    <button type="button" class="tab root-only hidden" data-tab="quota">5h Quota and ROI (Root)</button>
+    <button type="button" class="tab" data-tab="actions">Artifacts and Actions</button>
+  </nav>
+
+  <div id="status-banner" class="banner hidden"></div>
+
+  <section id="panel-twin" class="panel">
+    <div class="toolbar">
+      <span class="field-caption">Privacy Tier:</span>
+      <select id="twin-tier-select"></select>
+      <button id="btn-load-twin" type="button">Load Twin Pack</button>
+      <span id="twin-stats" class="muted"></span>
+    </div>
+    <div id="twin-docs" class="doc-stack"></div>
+  </section>
+
+  <section id="panel-memories" class="panel hidden">
+    <div class="toolbar">
+      <input id="mem-q" type="text" placeholder="Filter regex across slug, text, source">
+      <select id="mem-kind">
+        <option value="">All Kinds</option>
+        <option value="MEM">MEM</option>
+        <option value="STORY">STORY</option>
+      </select>
+      <select id="mem-category">
+        <option value="">All Categories</option>
+        <option value="notation">notation</option>
+        <option value="preference">preference</option>
+        <option value="mental_model">mental_model</option>
+        <option value="biography">biography</option>
+        <option value="relationship">relationship</option>
+        <option value="architecture">architecture</option>
+      </select>
+      <select id="mem-tier">
+        <option value="">All Permitted Tiers</option>
+        <option value="public">public</option>
+        <option value="family">family</option>
+        <option value="advisor">advisor</option>
+        <option value="private">private</option>
+      </select>
+      <span id="mem-arch-wrap" class="root-only hidden">
+        <input id="mem-inc-archived" type="checkbox">
+        <span class="field-caption">Include Archived</span>
+      </span>
+      <button id="btn-search-mem" type="button">Filter</button>
+    </div>
+
+    <div id="mem-editor" class="card root-only hidden">
+      <h3>Curate or Upsert Durable Record (Root Only)</h3>
+      <div class="form-grid">
+        <select id="add-kind">
+          <option value="MEM">MEM</option>
+          <option value="STORY">STORY</option>
+        </select>
+        <select id="add-scope">
+          <option value="user">user</option>
+          <option value="workspace">workspace</option>
+          <option value="project">project</option>
+        </select>
+        <select id="add-category">
+          <option value="preference">preference</option>
+          <option value="notation">notation</option>
+          <option value="mental_model">mental_model</option>
+          <option value="biography">biography</option>
+          <option value="relationship">relationship</option>
+          <option value="architecture">architecture</option>
+        </select>
+        <select id="add-tier">
+          <option value="private">private</option>
+          <option value="family">family</option>
+          <option value="advisor">advisor</option>
+          <option value="public">public</option>
+        </select>
+        <input id="add-slug" type="text" placeholder="record_slug">
+        <input id="add-source" type="text" placeholder="source_ref (e.g. web_portal)">
+      </div>
+      <input id="add-text" class="full-row" type="text" placeholder="Concise single-line record statement">
+      <textarea id="add-details" rows="2" placeholder="Optional supporting context"></textarea>
+      <button id="btn-save-mem" type="button">Save Record and Recompile Twin</button>
+    </div>
+
+    <div id="mem-count" class="muted"></div>
+    <div id="mem-results" class="card-list"></div>
+  </section>
+
+  <section id="panel-chats" class="panel hidden">
+    <div class="toolbar">
+      <input id="chat-q" type="text" placeholder="Regex pattern across archived transcripts">
+      <select id="chat-role">
+        <option value="">All Roles</option>
+        <option value="user">user</option>
+        <option value="assistant">assistant</option>
+      </select>
+      <select id="chat-arch">
+        <option value="">All Archetypes</option>
+        <option value="rd">rd</option>
+        <option value="sprint">sprint</option>
+        <option value="worker">worker</option>
+        <option value="other">other</option>
+      </select>
+      <input id="chat-since" type="text" placeholder="Since YYYY-MM-DD">
+      <button id="btn-search-chats" type="button">Regex Search</button>
+      <button id="btn-list-chats" type="button" class="secondary">Recent Chats</button>
+    </div>
+    <div id="chat-meta" class="muted"></div>
+    <div id="chat-results" class="card-list"></div>
+  </section>
+
+  <section id="panel-quota" class="panel hidden">
+    <div class="toolbar">
+      <span class="field-caption">Days:</span>
+      <input id="quota-days" type="number" value="14" min="1" max="365" class="narrow">
+      <span class="field-caption">Window Hours:</span>
+      <input id="quota-win" type="number" value="5" min="1" max="24" step="0.5" class="narrow">
+      <button id="btn-load-quota" type="button">Analyze Quota and ROI</button>
+    </div>
+    <div id="quota-kpis" class="kpi-row"></div>
+    <h3>AI Ultra Subscription Tier ROI (20 / 100 / 200 USD)</h3>
+    <div id="quota-roi-wrap"></div>
+    <h3>Peak Non-Overlapping Rolling Quota Windows</h3>
+    <div id="quota-peaks-wrap"></div>
+    <h3>Formatted 80-Column Report</h3>
+    <pre id="quota-ascii" class="code-box"></pre>
+  </section>
+
+  <section id="panel-actions" class="panel hidden">
+    <h3>Role-Filtered Artifacts (/artifactz)</h3>
+    <div id="artifact-list" class="card-list"></div>
+    <div id="actions-wrap" class="root-only hidden">
+      <h3>Root Control Actions (/actionz)</h3>
+      <div id="action-buttons" class="toolbar"></div>
+      <pre id="action-output" class="code-box"></pre>
+    </div>
+  </section>
+</div>
+
+<script type="module" src="/app.js"></script>
+</html>

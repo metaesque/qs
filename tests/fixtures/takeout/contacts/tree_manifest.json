@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "snapshot_id": "20261223-164813",
+  "account": "wade@hq.example.com",
+  "expected_fallback_rev": "2026-12-23T16:48:13Z",
+  "labels": [
+    {
+      "label": "All Contacts",
+      "vcf_fixture": "all_contacts.vcf",
+      "vcf_name": "All Contacts.vcf",
+      "sidecars": [
+        {
+          "filename": "Ada Lovelace.jpg",
+          "b64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2Q=="
+        },
+        {
+          "filename": "Grace Hopper.jpg",
+          "b64": "/9j/4AAQSkZJRgABAQAAAQACAAD/2Q=="
+        },
+        {
+          "filename": "Grace Hopper (1).jpg",
+          "b64": "/9j/4AAQSkZJRgABAQAAAQADAAD/2Q=="
+        },
+        {
+          "filename": "solo@example.org.jpg",
+          "b64": "/9j/4AAQSkZJRgABAQAAAQAEAAD/2Q=="
+        },
+        {
+          "filename": "Orphan Contact.jpg",
+          "b64": "/9j/4AAQSkZJRgABAQAAAQAFAAD/2Q=="
+        }
+      ]
+    },
+    {
+      "label": "Family",
+      "vcf_fixture": "family.vcf",
+      "vcf_name": "Family.vcf",
+      "sidecars": [
+        {
+          "filename": "Ada Lovelace.jpg",
+          "b64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2Q=="
+        }
+      ]
+    },
+    {
+      "label": "Empty Group",
+      "vcf_fixture": "empty.vcf",
+      "vcf_name": "Empty Group.vcf",
+      "sidecars": []
+    }
+  ]
+}

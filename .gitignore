@@ -1,0 +1,76 @@
+# Bytecode and OS metadata
+__pycache__/
+*.py[cod]
+*.elc
+.DS_Store
+
+# Editor, patch, and quarantine temporaries
+*.bak
+*.tmp
+*.done
+*.quarantined
+
+# Regenerable root multi-file packs
+/qs_bundle*.txt
+/qs_data.txt
+
+# Tier-1 Takeout snapshots, symlinked per-host raw logs (/data/raw/host),
+# stream-CAS shards, Tier-2 stream ledgers, and generated daily HTML timelines
+/data/
+/data/account/
+/data/raw/
+/data/raw/host
+/data/raw/hostmon/
+/data/raw/journal/
+/data/stream_cas/
+/data/stream_cas/chrome_takeout/
+/data/stream_cas/contacts/
+/data/stream_cas/gactivity/
+/data/stream_cas/hostmon/
+/data/stream_cas/journal/
+/data/stream/
+/data/stream/chrome_takeout/
+/data/stream/contacts/
+/data/stream/gactivity/
+/data/stream/hostmon/
+/data/stream/journal/
+/data/daily/
+/data/intermediary/
+/data/archive
+
+# Local role-scoped portal bundle staging and unmounted CAS fallback
+/data/portal_bundle/
+/data/local_cas_archive/
+
+# Transient sprint forensic, episode ledger, Pareto, quota, and title audit files
+/data/quota_calibration.json
+/data/bundles/*.html
+/data/bundles/quota_graph*
+/data/bundles/sprint_pack*.txt
+/data/bundles/sprint_audit_state.json
+/data/bundles/sprint_episodes.jsonl
+/data/bundles/sprint_era_pareto.md
+/data/bundles/sprint_thrash_*
+/data/bundles/sprint_work_impact*
+/data/bundles/sprint_audit_delta_pack.txt
+/data/bundles/sprint_audit_wave_*.txt
+/data/bundles/quota_report*
+/data/bundles/title_audit*
+/data/analysis/*/sprint_forensic.md
+/data/sprints/SPRINT_ENGINE_AUDIT.md
+
+# Option-B Local Shadow & Stage-4 OPSEC Rules
+/data/local
+/data/local/
+
+# Stage-7B Standalone Monorepo-Parity Rules
+*_bundle.txt
+*_bundle_all.txt
+*_data.txt
+*_pack.txt
+*.prev
+*.prev.json
+*~
+.#*
+\#*#
+/data/gemini/

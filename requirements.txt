@@ -1,0 +1,1 @@
+# Zero external pip dependencies required for Phase 1 (stdlib-only HTML/CAS/gzip).
