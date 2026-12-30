@@ -1,6 +1,6 @@
 # qs Project Interface Index
 
-Auto-generated on 2026-12-29 16:39:36. Attach alongside CLI scripts or WORKSPACE_INTERFACE.md
+Auto-generated interface index. Attach alongside CLI scripts or WORKSPACE_INTERFACE.md
 so AI collaborators can pinpoint exact class files before requesting source.
 
 ## 1. CLI Entrypoints (bin/)
