@@ -1,5 +1,5 @@
 # WORKSPACE INVENTORY: projects
-Scope: qs | Listed Files: 469 (6.25M) | Collapsed Cache Dirs: 9 (63096 files)
+Scope: qs | Listed Files: 469 (6.25M) | Collapsed Cache Dirs: 9 (63398 files)
 
 ## qs (6 files, 30.4K)
 - .gitignore | 1.7K 76L 12-27
@@ -24,12 +24,12 @@ Scope: qs | Listed Files: 469 (6.25M) | Collapsed Cache Dirs: 9 (63096 files)
 - quota_calibration.json | 30.8K 1003L 12-15 | json:dict(schema_version,generated_at,accounts,+15)
 - [cache/archive] account/ | 5545 files, 3260.75M (collapsed)
 - [cache/archive] analysis/ | 1108 files, 75.18M (collapsed)
-- [cache/archive] bundles/ | 1718 files, 238.04M (collapsed)
+- [cache/archive] bundles/ | 1721 files, 238.85M (collapsed)
 - [cache/archive] hcip_chats/ | 244 files, 18.34M (collapsed)
-- [cache/archive] memory/ | 28 files, 37.1K (collapsed)
+- [cache/archive] memory/ | 28 files, 41.2K (collapsed)
 - [cache/archive] portal_bundle/ | 23 files, 32.7K (collapsed)
 - [cache/archive] sprints/ | 1 files, 516B (collapsed)
-- [cache/archive] stream/ | 54188 files, 3691.18M (collapsed)
+- [cache/archive] stream/ | 54487 files, 3697.81M (collapsed)
 - [cache/archive] stream_cas/ | 241 files, 1221.42M (collapsed)
 
 ## qs/docs (12 files, 579.9K)
@@ -40,7 +40,7 @@ Scope: qs | Listed Files: 469 (6.25M) | Collapsed Cache Dirs: 9 (63096 files)
 - DECISIONS.md | 45.1K 837L 12-27
 - DESIGN.md | 51.4K 814L 12-27
 - IMPLEMENTATION.md | 5.7K 106L 12-26
-- INTERFACE.md | 349.5K 2765L 12-27
+- INTERFACE.md | 349.5K 2765L 12-29
 - ROADMAP.md | 2.1K 37L 12-26
 - STREAMS.md | 36.0K 644L 12-27
 - TKO_CHROME.md | 6.1K 117L 12-26
