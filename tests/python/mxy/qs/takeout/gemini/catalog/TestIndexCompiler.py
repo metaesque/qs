@@ -235,6 +235,81 @@ class TestIndexCompiler(unittest.TestCase):
                 "Emitted hcip_analysis." in shard_txt, shard_txt[ : 180]
             )
 
+    def test_compileIndexes_taint(self) -> None:
+        """Exclude [X]/'/x' tainted chats from WORKSPACE_CHATS.md unless root."""
+        ic = catalog.IndexCompiler
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve() / "projects"
+            for sub in ("bin", "data", "docs", "lib", "tests"):
+                (root / "qs" / sub).mkdir(parents=True, exist_ok=True)
+            paths = qs.Paths(projectsRoot=root, environ={})
+            istore = store.IntermediaryStore(paths, "wade")
+            c_clean = model.Chat(
+                "clean_rd_01",
+                account="wade",
+                turns=[
+                    model.Turn(
+                        chat_id="clean_rd_01",
+                        timestamp_iso="2026-12-01T10:00:00Z",
+                        timestamp_utc="2026-12-01T10:00:00Z",
+                        timestamp_epoch=1796119200.0,
+                        date_ymd="2026-12-01",
+                        prompt=model.Prompt(
+                            "Design modular busbar protection and relay coordination across both feeders."
+                        ),
+                        response=model.Response(
+                            "Completed relay coordination study with verified thermal and fault margins."
+                        ),
+                        turn_index=1,
+                    )
+                ],
+            )
+            c_taint = model.Chat(
+                "tainted_x_02",
+                account="wade",
+                turns=[
+                    model.Turn(
+                        chat_id="tainted_x_02",
+                        timestamp_iso="2026-12-01T11:00:00Z",
+                        timestamp_utc="2026-12-01T11:00:00Z",
+                        timestamp_epoch=1796122800.0,
+                        date_ymd="2026-12-01",
+                        prompt=model.Prompt(
+                            "Outline the weekly project milestones and thermal loop commissioning checks."
+                        ),
+                        response=model.Response(
+                            "Outlined weekly milestones across electrical, thermal, and governance workstreams."
+                        ),
+                        turn_index=1,
+                    ),
+                    model.Turn(
+                        chat_id="tainted_x_02",
+                        timestamp_iso="2026-12-01T11:05:00Z",
+                        timestamp_utc="2026-12-01T11:05:00Z",
+                        timestamp_epoch=1796123100.0,
+                        date_ymd="2026-12-01",
+                        prompt=model.Prompt(
+                            "/x Private candid personal reflection that must remain quarantined."
+                        ),
+                        response=model.Response(
+                            "Acknowledged and kept strictly quarantined from non-root indexes."
+                        ),
+                        turn_index=2,
+                    ),
+                ],
+            )
+            istore.upsertChats([c_clean, c_taint])
+
+            res = ic.compileIndexes(paths, account="wade")
+            self.assertEqual(res["indexed_chat_count"], 1)
+            self.assertEqual(res["skipped_counts"]["sensitive"], 1)
+            root_txt = (root / "WORKSPACE_CHATS.md").read_text(encoding="utf-8")
+            self.assertTrue("@chat:clean_rd_01" in root_txt, root_txt[ : 120])
+            self.assertFalse("@chat:tainted_x_02" in root_txt, "Leaked tainted chat")
+
+            res_all = ic.compileIndexes(paths, account="wade", max_tier="all")
+            self.assertEqual(res_all["indexed_chat_count"], 2)
+
     def test_renderRootMd(self) -> None:
         """Enforce <= 85,000-byte root ceiling and AST class/method bounds."""
         ic = catalog.IndexCompiler

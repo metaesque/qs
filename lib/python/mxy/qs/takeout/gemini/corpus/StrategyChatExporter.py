@@ -1,3 +1,14 @@
+import argparse
+import json
+from pathlib import Path
+import re
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
+
+from .LegacyMigrator import LegacyMigrator
+from mxy.core import workspace  # AtomicFileWriter
+from mxy.qs import privacy, takeout  # SensitivityClassifier, ProgressReporter
+from mxy.qs.takeout.gemini import catalog, digest, store  # ArchetypeClassifier, ChatCatalog, ChatSelector, DigestBundler, IntermediaryStore, TitleAuditor, TranscriptExporter
+
 """HCIP strategy-chat classifier and normalized 5-file transcript exporter."""
 
 """HCIP strategy-chat classifier and normalized 5-file transcript exporter."""
@@ -111,8 +122,9 @@ class StrategyChatExporter:
         dry_run: bool,
         rep: Any,
         force: bool = False,
+        max_tier: str = privacy.SensitivityClassifier.TIER_CONFIDENTIAL,
     ) -> Tuple[List[Dict[str, Any]], Dict[str, int]]:
-        """Filter hydrated chats by date/scope and export folders."""
+        """Filter hydrated chats by date/scope/privacy and export folders."""
         norm_since = digest.DigestBundler.normYmdBound(since_ymd)
         norm_until = digest.DigestBundler.normYmdBound(until_ymd)
         ledgers = catalog.TitleAuditor.loadSprintLedgers(paths)
@@ -126,9 +138,15 @@ class StrategyChatExporter:
                 skipped["date_filtered"] = skipped.get("date_filtered", 0) + 1
                 continue
             verdict = cls.classifyChat(
-                chat, paths=paths, sprint_ledgers=ledgers, include_sprints=include_sprints
+                chat,
+                paths=paths,
+                sprint_ledgers=ledgers,
+                include_sprints=include_sprints,
+                max_tier=max_tier,
             )
-            if not verdict["selected"] and not wanted:
+            if not verdict["selected"] and (
+                not wanted or verdict["reason"] == "excluded_sensitive"
+            ):
                 rsn = str(verdict["reason"])
                 skipped[rsn] = skipped.get(rsn, 0) + 1
                 continue
@@ -260,6 +278,30 @@ class StrategyChatExporter:
         )
         return explicit, domain, other_code
 
+    @staticmethod
+    def _isPrivacyAllowed(
+        chat: Any, paths: Optional[Any], max_tier: str
+    ) -> bool:
+        """Return True when chat and all turns pass SensitivityClassifier gate."""
+        clf_cls = privacy.SensitivityClassifier
+        if clf_cls.normalizeFilter(max_tier) == clf_cls.FILTER_ALL:
+            return True
+        clf = clf_cls.fromPaths(paths) if paths is not None else clf_cls()
+        acct = str(getattr(chat, "account", "") or "")
+        turns = [
+            {
+                "prompt_markdown": str(getattr(t.prompt, "markdown", "") or ""),
+                "response_markdown": str(getattr(t.response, "markdown", "") or ""),
+            }
+            for t in (getattr(chat, "turns", None) or ())
+        ]
+        pv = clf.classifyChat(
+            {"title": str(chat.title() or ""), "account": acct, "turns": turns},
+            stream="gemini",
+            scope=acct,
+        )
+        return bool(clf.isAllowed(pv["tier"], max_tier))
+
     @classmethod
     def classifyChat(
         cls,
@@ -267,10 +309,13 @@ class StrategyChatExporter:
         paths: Optional[Any] = None,
         sprint_ledgers: Optional[Mapping[str, Any]] = None,
         include_sprints: bool = False,
+        max_tier: str = privacy.SensitivityClassifier.TIER_CONFIDENTIAL,
     ) -> Dict[str, Any]:
         """Classify whether chat is an eligible HCIP strategy/architecture chat."""
         if not getattr(chat, "turns", None):
             return {"selected": False, "reason": "empty_chat", "archetype": "dud", "match_reasons": []}
+        if not cls._isPrivacyAllowed(chat, paths, max_tier):
+            return {"selected": False, "reason": "excluded_sensitive", "archetype": "other", "match_reasons": []}
         arch_info = catalog.ArchetypeClassifier.classifyChat(chat)
         arch = str(arch_info["archetype"])
         if arch in (
@@ -511,6 +556,7 @@ class StrategyChatExporter:
         dry_run: bool = False,
         progress: Any = None,
         force: bool = False,
+        max_tier: str = privacy.SensitivityClassifier.TIER_CONFIDENTIAL,
     ) -> Dict[str, Any]:
         """Filter HCIP strategy chats and incrementally export 5-file folders."""
         rep = takeout.ProgressReporter.coerce(progress, use_scoped_default=False)
@@ -527,7 +573,7 @@ class StrategyChatExporter:
         )
         items, skipped = cls._exportMatchingChats(
             chats, paths, wanted, since_ymd, until_ymd,
-            include_sprints, out_root, dry_run, rep, force=force,
+            include_sprints, out_root, dry_run, rep, force=force, max_tier=max_tier,
         )
         items.sort(key=lambda r: (str(r["date_ymd"]), str(r["chat_id"])), reverse=True)
         out_rels = [it["transcript_rel"] for it in items]
@@ -569,6 +615,12 @@ class StrategyChatExporter:
             action="store_true",
             help="Include HCIP-scoped automated sprint chats alongside strategy chats.",
         )
+        p_hc.add_argument(
+            "--max-tier",
+            choices=privacy.SensitivityClassifier.VALID_FILTERS,
+            default=privacy.SensitivityClassifier.TIER_CONFIDENTIAL,
+            help="Maximum privacy tier included (default: confidential).",
+        )
         p_hc.add_argument("--force", action="store_true", help="Rewrite unchanged transcript.md files.")
         p_hc.add_argument("-o", "--output-dir", default=None, metavar="DIR")
         p_hc.add_argument("--manifest-out", default=None, metavar="PATH")
@@ -596,6 +648,12 @@ class StrategyChatExporter:
             dry_run=bool(getattr(args, "dry_run", False)),
             progress=rep,
             force=bool(getattr(args, "force", False)),
+            max_tier=str(
+                getattr(
+                    args, "max_tier", privacy.SensitivityClassifier.TIER_CONFIDENTIAL
+                )
+                or privacy.SensitivityClassifier.TIER_CONFIDENTIAL
+            ),
         )
         if getattr(args, "as_json", False):
             print(json.dumps(res, indent=2, ensure_ascii=False))

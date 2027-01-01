@@ -177,6 +177,51 @@ class TestDayTimelineLoader(unittest.TestCase):
                 [e["event_id"] for e in full["events"]], ["gm1", "b1", "r1"]
             )
 
+    def test_loadDay_audience(self) -> None:
+        """Enforce trusted/family/root audience presets and facet gating."""
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = self._makePaths(tmp)
+            self._seedMultiStream(paths)
+            j_days = paths.streamDir("journal", "primary") / "days"
+            proto.DayLedgerAdapter(j_days, stream="journal", account="primary").writeDay(
+                "2026-12-19",
+                [
+                    {
+                        "event_id": "j1",
+                        "stream": "journal",
+                        "event_kind": "entry",
+                        "account": "primary",
+                        "start_epoch_ms": 1797681700000,
+                        "end_epoch_ms": 1797681760000,
+                        "date_ymd": "2026-12-19",
+                        "title": "[REFLECT] Friend reflection",
+                    },
+                    {
+                        "event_id": "j2",
+                        "stream": "journal",
+                        "event_kind": "entry",
+                        "account": "primary",
+                        "start_epoch_ms": 1797681800000,
+                        "end_epoch_ms": 1797681860000,
+                        "date_ymd": "2026-12-19",
+                        "title": "[X] Explicit note",
+                    },
+                ],
+                fmt="pbl.gz",
+            )
+            loader = daily.DayTimelineLoader(paths=paths)
+            fam = loader.loadDay("2026-12-19", audience="family")
+            self.assertTrue(fam["zero_tombstone"])
+            self.assertEqual([e["event_id"] for e in fam["events"]], ["b1"])
+
+            trusted = loader.loadDay("2026-12-19", audience="trusted")
+            self.assertTrue(trusted["zero_tombstone"])
+            self.assertEqual([e["event_id"] for e in trusted["events"]], ["b1", "j1"])
+
+            root = loader.loadDay("2026-12-19", audience="root")
+            self.assertFalse(root["zero_tombstone"])
+            self.assertEqual(root["visible_count"], 5)
+
     def test_loadRange(self) -> None:
         """Load chronological multi-day range and aggregate visible/redacted totals."""
         with tempfile.TemporaryDirectory() as tmp:

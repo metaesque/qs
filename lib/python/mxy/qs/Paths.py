@@ -362,6 +362,11 @@ class Paths(_BasePaths):
         override = str(self._environ.get(self.ENV_PRIVACY_CONFIG) or "").strip()
         if override:
             return Path(override).expanduser().resolve()
+        mxy_root = str(self._environ.get("METAXY_ROOT") or "").strip()
+        if mxy_root:
+            return (
+                Path(mxy_root).expanduser() / "local" / "qs" / "privacy.json"
+            ).resolve()
         env_home = str(self._environ.get("HOME") or "").strip()
         home_dir = Path(env_home).expanduser() if env_home else Path.home()
         return (home_dir / ".config" / "wmc" / "qs" / "privacy.json").resolve()

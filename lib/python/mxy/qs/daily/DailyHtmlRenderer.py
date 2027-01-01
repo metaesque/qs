@@ -285,11 +285,18 @@ class DailyHtmlRenderer:
         tz: str = "America/Edmonton",
         prev_date: Optional[str] = None,
         next_date: Optional[str] = None,
+        zero_tombstone: Optional[bool] = None,
     ) -> str:
         """Render a complete standalone HTML page for one YYYY-MM-DD timeline."""
         ymd = str(day_doc.get("date_ymd") or "")
         esc_ymd = html.escape(ymd)
         max_tier = html.escape(str(day_doc.get("max_tier") or "personal"))
+        aud = str(day_doc.get("audience") or "").strip()
+        zt = (
+            bool(day_doc.get("zero_tombstone"))
+            if zero_tombstone is None
+            else bool(zero_tombstone)
+        )
         events: Sequence[Mapping[str, Any]] = day_doc.get("events") or ()
         stream_counts = day_doc.get("stream_counts") or {}
         cards = [cls._renderEventCard(ev, tz=tz) for ev in events]
@@ -298,23 +305,39 @@ class DailyHtmlRenderer:
             if cards
             else '<p class="meta">No visible events for this day.</p>'
         )
+        if zt:
+            scope_lbl = f"audience: {html.escape(aud)}" if aud else f"max-tier: {max_tier}"
+            meta_line = (
+                f'<div class="meta">Showing <strong id="vis-count">{len(cards)}</strong> '
+                f"events | {scope_lbl} | tz: {html.escape(tz)}</div>\n"
+            )
+            banner_html = ""
+        else:
+            meta_line = (
+                f'<div class="meta">Showing <strong id="vis-count">{len(cards)}</strong> '
+                f"of {int(day_doc.get('total_events') or len(cards))} events | "
+                f"max-tier: {max_tier} | tz: {html.escape(tz)}</div>\n"
+            )
+            banner_html = cls._renderRedactedBanner(day_doc)
+        h_open = "<" + "head>"
+        h_close = "</" + "head>"
+        s_open = "<" + "script>"
+        s_close = "</" + "script>"
         return (
             "<!doctype html>\n"
-            '<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+            f'<html lang="en">\n{h_open}\n<meta charset="utf-8">\n'
             '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
             f"<title>QS Daily Timeline - {esc_ymd}</title>\n"
-            f"<style>{cls._css()}</style>\n</head>\n<body>\n"
+            f"<style>{cls._css()}</style>\n{h_close}\n<body>\n"
             '<div class="wrap">\n'
             '<header class="top">\n<div>\n'
             f"<h1>Daily Timeline: {esc_ymd}</h1>\n"
-            f'<div class="meta">Showing <strong id="vis-count">{len(cards)}</strong> '
-            f"of {int(day_doc.get('total_events') or len(cards))} events | "
-            f"max-tier: {max_tier} | tz: {html.escape(tz)}</div>\n"
+            f"{meta_line}"
             f"</div>\n{cls._renderNav(prev_date, next_date)}\n</header>\n"
-            f"{cls._renderRedactedBanner(day_doc)}\n"
+            f"{banner_html}\n"
             f"{cls._renderFilters(stream_counts)}\n"
             f'<main class="list">{body_list}</main>\n'
-            f"</div>\n<script>{cls._dayScript()}</script>\n</body>\n</html>\n"
+            f"</div>\n{s_open}{cls._dayScript()}{s_close}\n</body>\n</html>\n"
         )
 
     @classmethod
@@ -323,11 +346,18 @@ class DailyHtmlRenderer:
         range_doc: Mapping[str, Any],
         *,
         tz: str = "America/Edmonton",
+        zero_tombstone: Optional[bool] = None,
     ) -> str:
         """Render standalone index.html linking all generated daily timelines."""
         dates = list(reversed(range_doc.get("dates") or ()))
         days = range_doc.get("days") or {}
         max_tier = html.escape(str(range_doc.get("max_tier") or "personal"))
+        aud = str(range_doc.get("audience") or "").strip()
+        zt = (
+            bool(range_doc.get("zero_tombstone"))
+            if zero_tombstone is None
+            else bool(zero_tombstone)
+        )
         rows: List[str] = []
         for ymd in dates:
             d_doc = days.get(ymd) or {}
@@ -340,31 +370,55 @@ class DailyHtmlRenderer:
                 for s, c in sorted(sc_map.items())
             )
             esc_d = html.escape(ymd, quote=True)
-            rows.append(
-                f'<tr><td><a href="{esc_d}.html">{esc_d}</a></td>'
-                f"<td>{vis}</td><td>{red}</td><td>{pills or '-'}</td></tr>"
-            )
+            if zt:
+                rows.append(
+                    f'<tr><td><a href="{esc_d}.html">{esc_d}</a></td>'
+                    f"<td>{vis}</td><td>{pills or '-'}</td></tr>"
+                )
+            else:
+                rows.append(
+                    f'<tr><td><a href="{esc_d}.html">{esc_d}</a></td>'
+                    f"<td>{vis}</td><td>{red}</td><td>{pills or '-'}</td></tr>"
+                )
+        colspan = "3" if zt else "4"
         tbl_body = (
             "".join(rows)
             if rows
-            else '<tr><td colspan="4" class="meta">No daily ledgers found.</td></tr>'
+            else f'<tr><td colspan="{colspan}" class="meta">No daily ledgers found.</td></tr>'
         )
+        if zt:
+            scope_lbl = f"audience: {html.escape(aud)}" if aud else f"max-tier: {max_tier}"
+            meta_line = (
+                f'<div class="meta">Days: {len(dates)} | '
+                f"Visible: {int(range_doc.get('total_visible') or 0)} | "
+                f"{scope_lbl} | tz: {html.escape(tz)}</div>\n"
+            )
+            thead = "<thead><tr><th>Date</th><th>Visible</th><th>Streams</th></tr></thead>"
+        else:
+            meta_line = (
+                f'<div class="meta">Days: {len(dates)} | '
+                f"Visible: {int(range_doc.get('total_visible') or 0)} | "
+                f"Hidden: {int(range_doc.get('total_redacted') or 0)} | "
+                f"max-tier: {max_tier} | tz: {html.escape(tz)}</div>\n"
+            )
+            thead = (
+                "<thead><tr><th>Date</th><th>Visible</th>"
+                "<th>Hidden</th><th>Streams</th></tr></thead>"
+            )
+        h_open = "<" + "head>"
+        h_close = "</" + "head>"
         return (
             "<!doctype html>\n"
-            '<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+            f'<html lang="en">\n{h_open}\n<meta charset="utf-8">\n'
             '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
             "<title>QS Daily Timelines Index</title>\n"
-            f"<style>{cls._css()}</style>\n</head>\n<body>\n"
+            f"<style>{cls._css()}</style>\n{h_close}\n<body>\n"
             '<div class="wrap">\n'
             '<header class="top">\n<div>\n'
             "<h1>QS Daily Timelines</h1>\n"
-            f'<div class="meta">Days: {len(dates)} | '
-            f"Visible: {int(range_doc.get('total_visible') or 0)} | "
-            f"Hidden: {int(range_doc.get('total_redacted') or 0)} | "
-            f"max-tier: {max_tier} | tz: {html.escape(tz)}</div>\n"
+            f"{meta_line}"
             "</div>\n</header>\n"
-            "<table><thead><tr><th>Date</th><th>Visible</th>"
-            "<th>Hidden</th><th>Streams</th></tr></thead>"
+            f"<table>{thead}"
             f"<tbody>{tbl_body}</tbody></table>\n"
             "</div>\n</body>\n</html>\n"
         )

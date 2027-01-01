@@ -9,6 +9,7 @@ import sys
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
 from mxy.core import workspace  # AtomicFileWriter
+from mxy.qs import privacy  # SensitivityClassifier
 
 
 class MemoryRenderer:
@@ -237,11 +238,47 @@ class MemoryRenderer:
         }
 
     @classmethod
-    def renderMemoryMd(cls, records: Sequence[Mapping[str, Any]]) -> str:
+    def _filterByPrivacy(
+        cls,
+        records: Sequence[Mapping[str, Any]],
+        max_tier: str,
+        classifier: Optional[Any] = None,
+    ) -> List[Mapping[str, Any]]:
+        """Exclude tainted or over-tier MEM/STORY records for non-root renders."""
+        clf_cls = privacy.SensitivityClassifier
+        eff_max = clf_cls.normalizeFilter(max_tier)
+        if eff_max == clf_cls.FILTER_ALL:
+            return list(records)
+        clf = classifier if classifier is not None else clf_cls()
+        kept: List[Mapping[str, Any]] = []
+        for rec in records:
+            ev = {
+                "title": str(rec.get("slug") or rec.get("story_slug") or ""),
+                "summary": str(rec.get("summary") or ""),
+                "text_body": str(rec.get("details") or ""),
+                "privacy_tier": str(rec.get("privacy_tier") or ""),
+                "facets": rec.get("facets"),
+            }
+            verdict = clf.classify(
+                ev, stream="memory", scope=str(rec.get("scope") or "")
+            )
+            if clf.isAllowed(verdict["tier"], eff_max):
+                kept.append(rec)
+        return kept
+
+    @classmethod
+    def renderMemoryMd(
+        cls,
+        records: Sequence[Mapping[str, Any]],
+        *,
+        max_tier: str = privacy.SensitivityClassifier.TIER_CONFIDENTIAL,
+        classifier: Optional[Any] = None,
+    ) -> str:
         """Render zero-backtick MEMORY.md grouped by scope and category."""
+        safe_records = cls._filterByPrivacy(records, max_tier, classifier=classifier)
         mem_items = [
             r
-            for r in records
+            for r in safe_records
             if str(r.get("kind")) == "MEM" and not bool(r.get("archived", False))
         ]
         superseded_slugs = {
@@ -310,11 +347,18 @@ class MemoryRenderer:
         return f"- **{slug}:** {summary}{detail_sfx}{meta_sfx}"
 
     @classmethod
-    def renderStoriesMd(cls, records: Sequence[Mapping[str, Any]]) -> str:
+    def renderStoriesMd(
+        cls,
+        records: Sequence[Mapping[str, Any]],
+        *,
+        max_tier: str = privacy.SensitivityClassifier.TIER_CONFIDENTIAL,
+        classifier: Optional[Any] = None,
+    ) -> str:
         """Render chronological STORIES_INDEX.md grouped by story_slug."""
+        safe_records = cls._filterByPrivacy(records, max_tier, classifier=classifier)
         stories = [
             r
-            for r in records
+            for r in safe_records
             if str(r.get("kind")) == "STORY" and not bool(r.get("archived", False))
         ]
         by_slug: Dict[str, List[Mapping[str, Any]]] = {}

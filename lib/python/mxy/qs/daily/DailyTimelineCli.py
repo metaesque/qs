@@ -52,6 +52,19 @@ class DailyTimelineCli:
             help="Maximum privacy tier included (default: personal).",
         )
         p.add_argument(
+            "--audience",
+            choices=sorted(privacy.SensitivityClassifier.AUDIENCE_PRESETS.keys()),
+            default=None,
+            help="Audience preset (public, family, trusted, root); non-root uses zero-tombstone HTML.",
+        )
+        p.add_argument(
+            "--facets",
+            nargs="+",
+            default=None,
+            metavar="FACET",
+            help="Optional orthogonal facet tags allowed on rendered events.",
+        )
+        p.add_argument(
             "--out-dir",
             default=None,
             metavar="DIR",
@@ -94,6 +107,8 @@ class DailyTimelineCli:
         start_date: Optional[str] = None,
         end_date: Optional[str] = None,
         max_tier: str = DEFAULT_MAX_TIER,
+        audience: Optional[str] = None,
+        allowed_facets: Optional[Sequence[str]] = None,
         out_dir: Optional[str | Path] = None,
         streams_filter: Optional[Sequence[str]] = None,
         scopes_filter: Optional[Sequence[str]] = None,
@@ -125,9 +140,12 @@ class DailyTimelineCli:
             start_date=eff_start,
             end_date=eff_end,
             max_tier=eff_max,
+            audience=audience,
+            allowed_facets=allowed_facets,
             streams=streams_filter,
             scopes=scopes_filter,
         )
+        zt = bool(range_doc.get("zero_tombstone"))
         dates = list(range_doc["dates"])
         written_rels: List[str] = []
         for idx, ymd in enumerate(dates):
@@ -138,13 +156,16 @@ class DailyTimelineCli:
                 tz=eff_tz,
                 prev_date=prev_d,
                 next_date=next_d,
+                zero_tombstone=zt,
             )
             day_path = out_root / f"{ymd}.html"
             _AtomicWriter.write_text_atomic(day_path, day_html)
             written_rels.append(eff_paths.lexicalRel(day_path))
 
         idx_path = out_root / "index.html"
-        idx_html = DailyHtmlRenderer.renderIndex(range_doc, tz=eff_tz)
+        idx_html = DailyHtmlRenderer.renderIndex(
+            range_doc, tz=eff_tz, zero_tombstone=zt
+        )
         _AtomicWriter.write_text_atomic(idx_path, idx_html)
         idx_rel = eff_paths.lexicalRel(idx_path)
         written_rels.append(idx_rel)
@@ -152,7 +173,10 @@ class DailyTimelineCli:
         return {
             "out_dir": str(out_root),
             "out_rel_dir": eff_paths.lexicalRel(out_root),
-            "max_tier": eff_max,
+            "max_tier": range_doc["max_tier"],
+            "audience": range_doc.get("audience"),
+            "allowed_facets": range_doc.get("allowed_facets"),
+            "zero_tombstone": zt,
             "tz": eff_tz,
             "start_date": range_doc["start_date"],
             "end_date": range_doc["end_date"],
@@ -211,6 +235,8 @@ class DailyTimelineCli:
             start_date=getattr(args, "start_date", None),
             end_date=getattr(args, "end_date", None),
             max_tier=str(getattr(args, "max_tier", cls.DEFAULT_MAX_TIER) or cls.DEFAULT_MAX_TIER),
+            audience=getattr(args, "audience", None),
+            allowed_facets=getattr(args, "facets", None),
             out_dir=getattr(args, "out_dir", None),
             streams_filter=getattr(args, "streams", None),
             scopes_filter=getattr(args, "scopes", None),

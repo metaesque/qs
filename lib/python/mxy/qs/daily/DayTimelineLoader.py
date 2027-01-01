@@ -189,18 +189,49 @@ class DayTimelineLoader:
             "raw_privacy_tier": str(ev.get("privacy_tier") or "private"),
         }
 
+    def _resolvePolicy(
+        self,
+        max_tier: str,
+        audience: Optional[str],
+        allowed_facets: Optional[Sequence[str]],
+    ) -> Tuple[str, Optional[str], Optional[Tuple[str, ...]], bool]:
+        """Resolve effective max_tier, audience, allowed_facets, and tombstone."""
+        eff_aud: Optional[str] = None
+        eff_facets: Optional[Tuple[str, ...]] = (
+            tuple(allowed_facets) if allowed_facets is not None else None
+        )
+        zero_tombstone = False
+        eff_max = max_tier
+        if audience is not None and str(audience).strip():
+            preset = self.classifier.resolveAudience(audience)
+            eff_aud = preset["audience"]
+            eff_max = preset["max_tier"]
+            zero_tombstone = bool(preset["zero_tombstone"])
+            if eff_facets is None:
+                eff_facets = preset["allowed_facets"]
+        return (
+            self.classifier.normalizeFilter(eff_max),
+            eff_aud,
+            eff_facets,
+            zero_tombstone,
+        )
+
     def loadDay(
         self,
         date_ymd: str,
         *,
         max_tier: str = privacy.SensitivityClassifier.TIER_PERSONAL,
+        audience: Optional[str] = None,
+        allowed_facets: Optional[Sequence[str]] = None,
         streams: Optional[Sequence[str]] = None,
         scopes: Optional[Sequence[str]] = None,
     ) -> Dict[str, Any]:
         """Load, classify, and privacy-filter all events for one YYYY-MM-DD."""
         if not proto.DayLedgerAdapter.isValidYmd(date_ymd):
             raise ValueError(f"Invalid YYYY-MM-DD date: {date_ymd!r}")
-        eff_max = self.classifier.normalizeFilter(max_tier)
+        eff_max, eff_aud, eff_facets, zero_tombstone = self._resolvePolicy(
+            max_tier, audience, allowed_facets
+        )
         visible: List[Dict[str, Any]] = []
         redacted_by_stream: Dict[str, int] = {}
         stream_counts: Dict[str, int] = {}
@@ -227,8 +258,14 @@ class DayTimelineLoader:
                 )
                 tier = verdict["tier"]
                 tier_counts[tier] += 1
-                if self.classifier.isAllowed(tier, eff_max):
+                if self.classifier.isAllowed(
+                    tier,
+                    eff_max,
+                    facets=verdict.get("facets"),
+                    allowed_facets=eff_facets,
+                ):
                     item["privacy_tier"] = tier
+                    item["privacy_facets"] = list(verdict.get("facets") or ())
                     item["privacy_reasons"] = list(verdict["reasons"])
                     visible.append(item)
                     stream_counts[s_name] = stream_counts.get(s_name, 0) + 1
@@ -250,6 +287,9 @@ class DayTimelineLoader:
         return {
             "date_ymd": date_ymd,
             "max_tier": eff_max,
+            "audience": eff_aud,
+            "allowed_facets": None if eff_facets is None else list(eff_facets),
+            "zero_tombstone": zero_tombstone,
             "events": visible,
             "total_events": total_events,
             "visible_count": len(visible),
@@ -266,11 +306,15 @@ class DayTimelineLoader:
         end_date: Optional[str] = None,
         *,
         max_tier: str = privacy.SensitivityClassifier.TIER_PERSONAL,
+        audience: Optional[str] = None,
+        allowed_facets: Optional[Sequence[str]] = None,
         streams: Optional[Sequence[str]] = None,
         scopes: Optional[Sequence[str]] = None,
     ) -> Dict[str, Any]:
         """Load filtered timelines across all discovered dates in [start, end]."""
-        eff_max = self.classifier.normalizeFilter(max_tier)
+        eff_max, eff_aud, eff_facets, zero_tombstone = self._resolvePolicy(
+            max_tier, audience, allowed_facets
+        )
         dates = self.listDates(
             start_date=start_date,
             end_date=end_date,
@@ -283,7 +327,12 @@ class DayTimelineLoader:
         total_redacted = 0
         for ymd in dates:
             day_doc = self.loadDay(
-                ymd, max_tier=eff_max, streams=streams, scopes=scopes
+                ymd,
+                max_tier=eff_max,
+                audience=eff_aud,
+                allowed_facets=eff_facets,
+                streams=streams,
+                scopes=scopes,
             )
             days[ymd] = day_doc
             total_visible += int(day_doc["visible_count"])
@@ -293,6 +342,9 @@ class DayTimelineLoader:
             "start_date": start_date or (dates[0] if dates else ""),
             "end_date": end_date or (dates[-1] if dates else ""),
             "max_tier": eff_max,
+            "audience": eff_aud,
+            "allowed_facets": None if eff_facets is None else list(eff_facets),
+            "zero_tombstone": zero_tombstone,
             "dates": dates,
             "days": days,
             "total_visible": total_visible,

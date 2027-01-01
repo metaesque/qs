@@ -47,7 +47,7 @@ class TestSensitivityClassifier(unittest.TestCase):
             cls.normalizeFilter("everything")
 
     def test_isAllowed(self) -> None:
-        """Enforce PUBLIC < PERSONAL < CONFIDENTIAL < SENSITIVE gating order."""
+        """Enforce tier ordering, orthogonal facet gating, and audience presets."""
         cls = privacy.SensitivityClassifier
         self.assertTrue(cls.isAllowed("public", "personal"))
         self.assertTrue(cls.isAllowed("personal", "personal"))
@@ -55,6 +55,32 @@ class TestSensitivityClassifier(unittest.TestCase):
         self.assertFalse(cls.isAllowed("sensitive", "confidential"))
         self.assertTrue(cls.isAllowed("sensitive", "sensitive"))
         self.assertTrue(cls.isAllowed("sensitive", "all"))
+        self.assertTrue(
+            cls.isAllowed(
+                "confidential",
+                "confidential",
+                facets=["hedonia_reflective"],
+                allowed_facets=["hedonia_reflective", "relationships"],
+            )
+        )
+        self.assertFalse(
+            cls.isAllowed(
+                "confidential",
+                "confidential",
+                facets=["finance"],
+                allowed_facets=["hedonia_reflective", "relationships"],
+            )
+        )
+        self.assertTrue(
+            cls.isAllowed("sensitive", "all", facets=["hedonia_explicit"], allowed_facets=())
+        )
+        trusted = cls.resolveAudience("trusted")
+        self.assertEqual(trusted["max_tier"], "confidential")
+        self.assertTrue(trusted["zero_tombstone"])
+        self.assertIn("hedonia_reflective", trusted["allowed_facets"])
+        self.assertFalse(cls.resolveAudience("root")["zero_tombstone"])
+        with self.assertRaises(ValueError):
+            cls.resolveAudience("unknown_audience")
 
     def test_classify_defaults(self) -> None:
         """Apply built-in 27-profile Chrome and account sensitivity defaults."""
@@ -206,6 +232,70 @@ class TestSensitivityClassifier(unittest.TestCase):
         """Verify PEP 549 package export unwraps SensitivityClassifier cleanly."""
         importlib.import_module("mxy.qs.privacy.SensitivityClassifier")
         self.assertTrue(isinstance(privacy.SensitivityClassifier, type))
+
+    def test_classifyChat(self) -> None:
+        """Propagate [X], /x, [REFLECT], and [QS-TIER] turn floors up to chat."""
+        clf = privacy.SensitivityClassifier()
+        chat_x = {
+            "chat_id": "c_mix",
+            "title": "Routine planning chat",
+            "account": "primary",
+            "turns": [
+                {"prompt_markdown": "Outline weekly schedule", "response_markdown": "Done"},
+                {"prompt_markdown": "/x Private candid detail", "response_markdown": "Reply"},
+            ],
+        }
+        verdict = clf.classifyChat(chat_x)
+        self.assertEqual(verdict["tier"], "sensitive")
+        self.assertIn("hedonia_explicit", verdict["facets"])
+        self.assertEqual(verdict["tainted_turn_count"], 1)
+        self.assertEqual(verdict["turn_count"], 2)
+
+        chat_ref = {
+            "chat_id": "c_ref",
+            "title": "[REFLECT] Relationship check-in",
+            "account": "primary",
+            "turns": [],
+        }
+        v_ref = clf.classifyChat(chat_ref)
+        self.assertEqual(v_ref["tier"], "confidential")
+        self.assertIn("hedonia_reflective", v_ref["facets"])
+
+        chat_marker = {
+            "chat_id": "c_tag",
+            "title": "Vendor notes [QS-TIER: confidential]",
+            "account": "primary",
+            "turns": [],
+        }
+        self.assertEqual(clf.classifyChat(chat_marker)["tier"], "confidential")
+
+    def test_filterTurns(self) -> None:
+        """Quarantine [X] turns and enforce trusted-friend facet capabilities."""
+        clf = privacy.SensitivityClassifier()
+        turns = [
+            {"prompt_markdown": "Normal day log", "response_markdown": "Logged"},
+            {"prompt_markdown": "[REFLECT] Feelings note", "response_markdown": "Noted"},
+            {"prompt_markdown": "[X] Explicit turn", "response_markdown": "Kept private"},
+            {
+                "prompt_markdown": "Tax ledger review",
+                "response_markdown": "Summary",
+                "privacy_tier": "confidential",
+                "facets": ["finance"],
+            },
+        ]
+        fam = clf.filterTurns(turns, audience="family")
+        self.assertEqual(len(fam["allowed"]), 1)
+        self.assertEqual(fam["redacted_count"], 3)
+        self.assertEqual(fam["tainted_tier"], "sensitive")
+        self.assertIn("hedonia_explicit", fam["tainted_facets"])
+
+        trusted = clf.filterTurns(turns, audience="trusted")
+        self.assertEqual(len(trusted["allowed"]), 2)
+        self.assertEqual(trusted["redacted_count"], 2)
+
+        root = clf.filterTurns(turns, audience="root")
+        self.assertEqual(len(root["allowed"]), 4)
+        self.assertEqual(root["redacted_count"], 0)
 
 
 if __name__ == "__main__":

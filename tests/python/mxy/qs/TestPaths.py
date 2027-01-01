@@ -219,7 +219,7 @@ class TestPaths(unittest.TestCase):
             self.assertFalse(paths.dailyDir().exists())
 
     def test_privacyConfigPath(self) -> None:
-        """Verify privacyConfigPath honors env override and HOME fallback."""
+        """Verify privacyConfigPath checks env override, METAXY_ROOT, and HOME."""
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp).resolve()
             root = self._makeRoot(tmp)
@@ -231,10 +231,22 @@ class TestPaths(unittest.TestCase):
                 paths_home.privacyConfigPath(),
                 (fake_home / ".config" / "wmc" / "qs" / "privacy.json").resolve(),
             )
+            mxy_root = base / "metaxy"
+            paths_mxy = qs.Paths(
+                projectsRoot=root,
+                environ={"HOME": str(fake_home), "METAXY_ROOT": str(mxy_root)},
+            )
+            self.assertEqual(
+                paths_mxy.privacyConfigPath(),
+                (mxy_root / "local" / "qs" / "privacy.json").resolve(),
+            )
             custom_cfg = base / "custom_privacy.json"
             paths_env = qs.Paths(
                 projectsRoot=root,
-                environ={qs.Paths.ENV_PRIVACY_CONFIG: str(custom_cfg)},
+                environ={
+                    "METAXY_ROOT": str(mxy_root),
+                    qs.Paths.ENV_PRIVACY_CONFIG: str(custom_cfg),
+                },
             )
             self.assertEqual(paths_env.privacyConfigPath(), custom_cfg.resolve())
 

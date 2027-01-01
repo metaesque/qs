@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 import re
-from typing import Any, Dict, Iterable, List, Mapping, Optional, Pattern, Tuple
+from typing import Any, Dict, Iterable, List, Mapping, Optional, Pattern, Set, Tuple
 from urllib.parse import urlparse
 
 from mxy import qs  # Paths
@@ -82,9 +82,14 @@ class SensitivityClassifier:
         )
         self.config_loaded: bool = False
         self.scope_tiers: Dict[str, str] = dict(self.DEFAULT_SCOPE_TIERS)
+        self.scope_facets: Dict[str, List[str]] = {
+            k: list(v) for k, v in self.DEFAULT_SCOPE_FACETS.items()
+        }
         self.domain_tiers: Dict[str, str] = {}
+        self.domain_facets: Dict[str, List[str]] = {}
         self.path_prefixes: List[Tuple[str, str]] = []
         self.keyword_patterns: List[Tuple[Pattern[str], str, str]] = []
+        self.keyword_facets: Dict[str, List[str]] = {}
         self.stream_defaults: Dict[str, str] = dict(self.DEFAULT_STREAM_TIERS)
 
         if self.config_path is not None and self.config_path.is_file():
@@ -93,6 +98,63 @@ class SensitivityClassifier:
             self.config_loaded = True
         if rules is not None:
             self._applyRules(rules)
+
+    FACET_HEDONIA_EXPLICIT = "hedonia_explicit"
+    FACET_HEDONIA_REFLECTIVE = "hedonia_reflective"
+    FACET_RELATIONSHIPS = "relationships"
+    FACET_HEALTH = "health"
+    FACET_FINANCE = "finance"
+    FACET_VENTURE_OPSEC = "venture_opsec"
+    FACET_CREDENTIALS = "credentials"
+
+    FACETS: Tuple[str, ...] = (
+        FACET_HEDONIA_EXPLICIT,
+        FACET_HEDONIA_REFLECTIVE,
+        FACET_RELATIONSHIPS,
+        FACET_HEALTH,
+        FACET_FINANCE,
+        FACET_VENTURE_OPSEC,
+        FACET_CREDENTIALS,
+    )
+    FACET_SET = frozenset(FACETS)
+    DEFAULT_SCOPE_FACETS: Dict[str, Tuple[str, ...]] = {
+        "sensitive@example.com": (FACET_HEDONIA_EXPLICIT,),
+        "ryder": (FACET_HEDONIA_EXPLICIT,),
+        "adult_sub": (FACET_HEDONIA_EXPLICIT,),
+        "xweb": (FACET_HEDONIA_EXPLICIT,),
+        "xweb2": (FACET_HEDONIA_EXPLICIT,),
+        "anastasia": (FACET_VENTURE_OPSEC,),
+        "ccs": (FACET_VENTURE_OPSEC,),
+        "sunlife": (FACET_FINANCE,),
+        "vanguard": (FACET_FINANCE,),
+    }
+    AUDIENCE_PRESETS: Dict[str, Dict[str, Any]] = {
+        "public": {
+            "max_tier": TIER_PUBLIC,
+            "allowed_facets": (),
+            "zero_tombstone": True,
+        },
+        "family": {
+            "max_tier": TIER_PERSONAL,
+            "allowed_facets": (),
+            "zero_tombstone": True,
+        },
+        "trusted": {
+            "max_tier": TIER_CONFIDENTIAL,
+            "allowed_facets": (FACET_HEDONIA_REFLECTIVE, FACET_RELATIONSHIPS),
+            "zero_tombstone": True,
+        },
+        "root": {
+            "max_tier": FILTER_ALL,
+            "allowed_facets": None,
+            "zero_tombstone": False,
+        },
+    }
+    _X_PREFIX_RE = re.compile(r"^\s*(?:\[x\]|/x(?:\s|$|:))", re.IGNORECASE)
+    _REFLECT_PREFIX_RE = re.compile(
+        r"^\s*\[(?:private|reflect)\]", re.IGNORECASE
+    )
+    _QS_TIER_RE = re.compile(r"\[qs-tier:\s*([a-z_]+)\s*\]", re.IGNORECASE)
 
     @classmethod
     def fromPaths(
@@ -130,30 +192,89 @@ class SensitivityClassifier:
         return cls.TIER_RANK[cls.normalizeTier(tier)]
 
     @classmethod
-    def isAllowed(cls, tier: str, max_tier: str = TIER_PERSONAL) -> bool:
-        """Return True when tier is at or below max_tier (or max_tier=='all')."""
+    def isAllowed(
+        cls,
+        tier: str,
+        max_tier: str = TIER_PERSONAL,
+        *,
+        facets: Optional[Iterable[str]] = None,
+        allowed_facets: Optional[Iterable[str]] = None,
+    ) -> bool:
+        """Return True when tier and facets satisfy max_tier and allowed_facets."""
         eff_max = cls.normalizeFilter(max_tier)
         if eff_max == cls.FILTER_ALL:
             return True
-        return cls.tierRank(tier) <= cls.tierRank(eff_max)
+        if cls.tierRank(tier) > cls.tierRank(eff_max):
+            return False
+        if allowed_facets is not None and facets:
+            allow_set = cls._normalizeFacets(allowed_facets, strict=False)
+            ev_set = cls._normalizeFacets(facets, strict=False)
+            if not ev_set.issubset(allow_set):
+                return False
+        return True
+
+    @classmethod
+    def resolveAudience(cls, audience: str) -> Dict[str, Any]:
+        """Resolve a named audience preset into max_tier, facets, and tombstone."""
+        key = str(audience or "").strip().lower()
+        preset = cls.AUDIENCE_PRESETS.get(key)
+        if preset is None:
+            valid = tuple(sorted(cls.AUDIENCE_PRESETS.keys()))
+            raise ValueError(f"Unknown audience {audience!r}; expected {valid}.")
+        raw_f = preset["allowed_facets"]
+        return {
+            "audience": key,
+            "max_tier": str(preset["max_tier"]),
+            "allowed_facets": None if raw_f is None else tuple(raw_f),
+            "zero_tombstone": bool(preset["zero_tombstone"]),
+        }
+
+    @classmethod
+    def _normalizeFacets(cls, raw: Any, *, strict: bool = True) -> Set[str]:
+        """Normalize an iterable or CSV string of orthogonal facet tags."""
+        if raw is None:
+            return set()
+        items = raw.split(",") if isinstance(raw, str) else list(raw)
+        out: Set[str] = set()
+        for item in items:
+            tok = str(item or "").strip().lower()
+            if not tok:
+                continue
+            if strict and tok not in cls.FACET_SET:
+                raise ValueError(
+                    f"Unknown privacy facet {item!r}; expected {cls.FACETS}."
+                )
+            out.add(tok)
+        return out
 
     @classmethod
     def templateConfig(cls) -> Dict[str, Any]:
-        """Return starter JSON template for ~/.config/wmc/qs/privacy.json."""
+        """Return starter JSON template for privacy.json rules."""
         return {
             "scope_tiers": {
                 "example_private_profile": cls.TIER_SENSITIVE,
                 "example_client_scope": cls.TIER_CONFIDENTIAL,
             },
+            "scope_facets": {
+                "example_private_profile": [cls.FACET_HEDONIA_EXPLICIT],
+                "example_client_scope": [cls.FACET_VENTURE_OPSEC],
+            },
             "domain_tiers": {
                 "example-private.invalid": cls.TIER_SENSITIVE,
                 "banking.example.invalid": cls.TIER_CONFIDENTIAL,
+            },
+            "domain_facets": {
+                "banking.example.invalid": [cls.FACET_FINANCE],
             },
             "path_prefixes": {
                 "/Users/alice/PrivateMedia": cls.TIER_SENSITIVE,
             },
             "keyword_patterns": [
-                {"pattern": "\\bconfidential-project\\b", "tier": cls.TIER_CONFIDENTIAL}
+                {
+                    "pattern": "\\bconfidential-project\\b",
+                    "tier": cls.TIER_CONFIDENTIAL,
+                    "facets": [cls.FACET_VENTURE_OPSEC],
+                }
             ],
             "stream_defaults": {
                 "bash": cls.TIER_PERSONAL,
@@ -172,15 +293,23 @@ class SensitivityClassifier:
         return loaded
 
     def _applyRules(self, rules: Mapping[str, Any]) -> None:
-        """Merge user scope, domain, path, keyword, and stream rules."""
+        """Merge user scope, domain, facet, path, keyword, and stream rules."""
         for k, v in (rules.get("scope_tiers") or {}).items():
             key = str(k or "").strip().lower()
             if key:
                 self.scope_tiers[key] = self.normalizeTier(v)
+        for k, v in (rules.get("scope_facets") or {}).items():
+            key = str(k or "").strip().lower()
+            if key:
+                self.scope_facets[key] = sorted(self._normalizeFacets(v))
         for k, v in (rules.get("domain_tiers") or {}).items():
             dom = self._normDomain(str(k or ""))
             if dom:
                 self.domain_tiers[dom] = self.normalizeTier(v)
+        for k, v in (rules.get("domain_facets") or {}).items():
+            dom = self._normDomain(str(k or ""))
+            if dom:
+                self.domain_facets[dom] = sorted(self._normalizeFacets(v))
         for k, v in (rules.get("path_prefixes") or {}).items():
             pref = self._normPath(str(k or ""))
             if pref:
@@ -208,6 +337,9 @@ class SensitivityClassifier:
             pat = str(item.get("pattern") or "").strip()
             if pat:
                 self._addPattern(pat, self.normalizeTier(item.get("tier")))
+                raw_f = item.get("facets")
+                if raw_f:
+                    self.keyword_facets[pat] = sorted(self._normalizeFacets(raw_f))
 
     def _addPattern(self, raw_pat: str, tier: str) -> None:
         """Compile one case-insensitive regex rule and append to table."""
@@ -299,6 +431,81 @@ class SensitivityClassifier:
             return cand
         return cur
 
+    def _applyMarkers(
+        self,
+        event: Mapping[str, Any],
+        tier: Optional[str],
+        facets: Set[str],
+        reasons: List[str],
+    ) -> Optional[str]:
+        """Apply deterministic [X], /x, [PRIVATE], [REFLECT], and [QS-TIER] floors."""
+        attrs = event.get("attrs") if isinstance(event.get("attrs"), Mapping) else {}
+        for src in (event, attrs):
+            facets.update(self._normalizeFacets(src.get("facets"), strict=False))
+        fields: List[str] = []
+        for k in (
+            "title",
+            "text_body",
+            "prompt_markdown",
+            "prompt",
+            "response_markdown",
+            "response",
+            "summary",
+        ):
+            val = event.get(k)
+            if isinstance(val, str) and val.strip():
+                fields.append(val)
+        gem = attrs.get("gem_name") or event.get("gem_name")
+        if isinstance(gem, str) and gem.strip():
+            fields.append(gem)
+        for text in fields:
+            first_line = text.lstrip().splitlines()[0] if text.strip() else ""
+            if self._X_PREFIX_RE.match(first_line):
+                facets.add(self.FACET_HEDONIA_EXPLICIT)
+                tier = self._elevate(tier, self.TIER_SENSITIVE, "marker:x", reasons)
+            elif self._REFLECT_PREFIX_RE.match(first_line):
+                facets.add(self.FACET_HEDONIA_REFLECTIVE)
+                tier = self._elevate(
+                    tier, self.TIER_CONFIDENTIAL, "marker:reflect", reasons
+                )
+            for match in self._QS_TIER_RE.finditer(text):
+                raw_t = match.group(1).strip().lower()
+                if raw_t in self.TIER_ALIASES:
+                    mapped = self.TIER_ALIASES[raw_t]
+                    tier = self._elevate(
+                        tier, mapped, f"marker:qs_tier:{mapped}", reasons
+                    )
+        return tier
+
+    @staticmethod
+    def _turnEvent(
+        turn: Mapping[str, Any], stream: str, scope: str
+    ) -> Dict[str, Any]:
+        """Project a chat turn dictionary into a read-only event for classification."""
+        prompt_txt = str(
+            turn.get("prompt_markdown")
+            or turn.get("prompt")
+            or turn.get("prompt_text")
+            or ""
+        )
+        resp_txt = str(
+            turn.get("response_markdown")
+            or turn.get("response")
+            or turn.get("response_text")
+            or ""
+        )
+        return {
+            "stream": stream,
+            "scope": scope,
+            "title": str(turn.get("title") or ""),
+            "prompt_markdown": prompt_txt,
+            "response_markdown": resp_txt,
+            "text_body": "\n".join(p for p in (prompt_txt, resp_txt) if p),
+            "privacy_tier": turn.get("privacy_tier") or "",
+            "facets": turn.get("facets"),
+            "attrs": turn.get("attrs") if isinstance(turn.get("attrs"), Mapping) else {},
+        }
+
     def classify(
         self,
         event: Mapping[str, Any],
@@ -306,18 +513,24 @@ class SensitivityClassifier:
         stream: str = "",
         scope: str = "",
     ) -> Dict[str, Any]:
-        """Classify one event read-only and return tier, rank, and reasons."""
+        """Classify one event read-only and return tier, rank, facets, and reasons."""
         eff_stream = str(stream or event.get("stream") or "").strip().lower()
         eff_scope = str(scope or event.get("scope") or event.get("account") or "").strip()
         scope_key = eff_scope.lower()
         reasons: List[str] = []
+        facets: Set[str] = set()
         tier: Optional[str] = None
 
         scope_known = scope_key in self.scope_tiers
         if scope_known:
-            tier = self._elevate(tier, self.scope_tiers[scope_key], f"scope:{scope_key}", reasons)
+            tier = self._elevate(
+                tier, self.scope_tiers[scope_key], f"scope:{scope_key}", reasons
+            )
+            facets.update(self.scope_facets.get(scope_key, ()))
         elif eff_stream in self.stream_defaults:
-            tier = self._elevate(tier, self.stream_defaults[eff_stream], f"stream:{eff_stream}", reasons)
+            tier = self._elevate(
+                tier, self.stream_defaults[eff_stream], f"stream:{eff_stream}", reasons
+            )
 
         raw_ev_tier = str(event.get("privacy_tier") or "").strip().lower()
         if raw_ev_tier in self.TIER_ALIASES:
@@ -327,11 +540,13 @@ class SensitivityClassifier:
             elif tier is None and mapped == self.TIER_PUBLIC:
                 tier = self._elevate(tier, mapped, "event:public", reasons)
 
+        tier = self._applyMarkers(event, tier, facets, reasons)
         domains, paths, text_blob = self._extractSignals(event)
         for dom in domains:
             hit = self._matchDomain(dom)
             if hit is not None:
                 tier = self._elevate(tier, hit[1], f"domain:{hit[0]}", reasons)
+                facets.update(self.domain_facets.get(hit[0], ()))
         for p_str in paths:
             hit = self._matchPath(p_str)
             if hit is not None:
@@ -340,6 +555,7 @@ class SensitivityClassifier:
             for rx, kw_tier, raw_pat in self.keyword_patterns:
                 if rx.search(text_blob):
                     tier = self._elevate(tier, kw_tier, f"keyword:{raw_pat}", reasons)
+                    facets.update(self.keyword_facets.get(raw_pat, ()))
 
         final_tier = tier if tier is not None else self.TIER_PERSONAL
         if not reasons:
@@ -347,6 +563,7 @@ class SensitivityClassifier:
         return {
             "tier": final_tier,
             "rank": self.TIER_RANK[final_tier],
+            "facets": sorted(facets),
             "reasons": reasons,
             "stream": eff_stream,
             "scope": eff_scope,
@@ -368,10 +585,20 @@ class SensitivityClassifier:
         events: Iterable[Mapping[str, Any]],
         *,
         max_tier: str = TIER_PERSONAL,
+        allowed_facets: Optional[Iterable[str]] = None,
+        audience: Optional[str] = None,
         stream: str = "",
         scope: str = "",
     ) -> Dict[str, Any]:
-        """Partition events by max_tier without mutating source dictionaries."""
+        """Partition events by tier and facets without mutating source dicts."""
+        eff_aud: Optional[str] = None
+        eff_facets = allowed_facets
+        if audience is not None:
+            preset = self.resolveAudience(audience)
+            eff_aud = preset["audience"]
+            max_tier = preset["max_tier"]
+            if eff_facets is None:
+                eff_facets = preset["allowed_facets"]
         eff_max = self.normalizeFilter(max_tier)
         allowed: List[Dict[str, Any]] = []
         redacted_by_stream: Dict[str, int] = {}
@@ -381,7 +608,9 @@ class SensitivityClassifier:
             verdict = self.classify(ev, stream=stream, scope=scope)
             tier = verdict["tier"]
             tier_counts[tier] += 1
-            if self.isAllowed(tier, eff_max):
+            if self.isAllowed(
+                tier, eff_max, facets=verdict["facets"], allowed_facets=eff_facets
+            ):
                 allowed.append({"event": ev, "privacy": verdict})
             else:
                 redacted_count += 1
@@ -389,10 +618,104 @@ class SensitivityClassifier:
                 redacted_by_stream[s_key] = redacted_by_stream.get(s_key, 0) + 1
         return {
             "max_tier": eff_max,
+            "audience": eff_aud,
+            "allowed_facets": (
+                None if eff_facets is None else sorted(self._normalizeFacets(eff_facets, strict=False))
+            ),
             "allowed": allowed,
             "redacted_count": redacted_count,
             "redacted_by_stream": redacted_by_stream,
             "tier_counts": tier_counts,
+        }
+
+    def filterTurns(
+        self,
+        turns: Iterable[Mapping[str, Any]],
+        *,
+        max_tier: str = TIER_PERSONAL,
+        allowed_facets: Optional[Iterable[str]] = None,
+        audience: Optional[str] = None,
+        stream: str = "gemini",
+        scope: str = "",
+    ) -> Dict[str, Any]:
+        """Filter chat turns by tier/facets and compute upward taint rollup."""
+        eff_aud: Optional[str] = None
+        eff_facets = allowed_facets
+        if audience is not None:
+            preset = self.resolveAudience(audience)
+            eff_aud = preset["audience"]
+            max_tier = preset["max_tier"]
+            if eff_facets is None:
+                eff_facets = preset["allowed_facets"]
+        eff_max = self.normalizeFilter(max_tier)
+        allowed: List[Dict[str, Any]] = []
+        redacted_count = 0
+        tainted_tier = self.TIER_PUBLIC
+        tainted_facets: Set[str] = set()
+        for turn in turns:
+            ev = self._turnEvent(turn, stream, scope)
+            verdict = self.classify(ev, stream=stream, scope=scope)
+            if self.tierRank(verdict["tier"]) > self.tierRank(tainted_tier):
+                tainted_tier = verdict["tier"]
+            tainted_facets.update(verdict["facets"])
+            if self.isAllowed(
+                verdict["tier"],
+                eff_max,
+                facets=verdict["facets"],
+                allowed_facets=eff_facets,
+            ):
+                allowed.append({"turn": turn, "privacy": verdict})
+            else:
+                redacted_count += 1
+        return {
+            "max_tier": eff_max,
+            "audience": eff_aud,
+            "allowed": allowed,
+            "redacted_count": redacted_count,
+            "tainted_tier": tainted_tier,
+            "tainted_facets": sorted(tainted_facets),
+        }
+
+    def classifyChat(
+        self,
+        chat: Mapping[str, Any],
+        *,
+        stream: str = "gemini",
+        scope: str = "",
+    ) -> Dict[str, Any]:
+        """Classify a chat and propagate max turn tier and union facets upward."""
+        eff_scope = str(scope or chat.get("scope") or chat.get("account") or "").strip()
+        head_verdict = self.classify(chat, stream=stream, scope=eff_scope)
+        top_tier = str(head_verdict["tier"])
+        all_facets: Set[str] = set(head_verdict["facets"])
+        reasons: List[str] = list(head_verdict["reasons"])
+        turns = list(chat.get("turns") or ())
+        tainted_turns = 0
+        for idx, turn in enumerate(turns, start=1):
+            if not isinstance(turn, Mapping):
+                continue
+            tv = self.classify(
+                self._turnEvent(turn, stream, eff_scope),
+                stream=stream,
+                scope=eff_scope,
+            )
+            if self.tierRank(tv["tier"]) > self.tierRank(top_tier):
+                top_tier = tv["tier"]
+                reasons.append(f"turn:{idx}={top_tier}")
+            if tv["facets"] or self.tierRank(tv["tier"]) >= self.tierRank(
+                self.TIER_CONFIDENTIAL
+            ):
+                tainted_turns += 1
+            all_facets.update(tv["facets"])
+        return {
+            "tier": top_tier,
+            "rank": self.TIER_RANK[top_tier],
+            "facets": sorted(all_facets),
+            "reasons": reasons,
+            "tainted_turn_count": tainted_turns,
+            "turn_count": len(turns),
+            "stream": str(stream or "gemini").strip().lower(),
+            "scope": eff_scope,
         }
 
     def isScopeKnown(self, scope: str) -> bool:

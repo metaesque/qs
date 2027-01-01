@@ -162,6 +162,21 @@ class TestStrategyChatExporter(unittest.TestCase):
         )
         self.assertEqual(exp.classifyChat(c_wk)["reason"], "excluded_worker")
 
+    def test_classifyChat_taint(self) -> None:
+        """Exclude [X]/'/x' tainted HCIP chats unless max_tier='all'."""
+        exp = corpus.StrategyChatExporter
+        c_taint = self._makeChat(
+            "hcip_taint_07",
+            "hcip: Mixed Strategy & Candid Note",
+            "[X] Candid personal note inside an HCIP chat",
+            "Private reply.",
+        )
+        v_def = exp.classifyChat(c_taint)
+        self.assertFalse(v_def["selected"])
+        self.assertEqual(v_def["reason"], "excluded_sensitive")
+        v_all = exp.classifyChat(c_taint, max_tier="all")
+        self.assertTrue(v_all["selected"])
+
     def test_exportChatFolder(self) -> None:
         """Promote legacy Layer-A summary.md and preserve all 5-file siblings."""
         exp = corpus.StrategyChatExporter

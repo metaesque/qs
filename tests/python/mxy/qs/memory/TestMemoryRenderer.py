@@ -203,6 +203,61 @@ class TestMemoryRenderer(unittest.TestCase):
         )
         self.assertTrue("\x60" not in stories_md, self._diag(stories_md, "\x60", False))
 
+    def test_renderMemoryMd_taint(self) -> None:
+        """Exclude SENSITIVE and [X] tainted memories unless max_tier='all'."""
+        rows = [
+            {
+                "kind": "MEM",
+                "scope": "user",
+                "category": "preference",
+                "slug": "clean_pref",
+                "summary": "Prefers tea over coffee.",
+                "details": "",
+                "source_ref": "c1",
+                "recorded_at": "2026-12-01",
+                "supersedes": "",
+                "archived": False,
+                "privacy_tier": "personal",
+            },
+            {
+                "kind": "MEM",
+                "scope": "user",
+                "category": "biography",
+                "slug": "explicit_note",
+                "summary": "[X] Candid private reflection",
+                "details": "",
+                "source_ref": "c2",
+                "recorded_at": "2026-12-02",
+                "supersedes": "",
+                "archived": False,
+                "privacy_tier": "private",
+            },
+            {
+                "kind": "STORY",
+                "scope": "user",
+                "category": "biography",
+                "slug": "sens_story",
+                "story_slug": "sens_story",
+                "summary": "Root-only story.",
+                "details": "",
+                "source_ref": "c3",
+                "recorded_at": "2026-12-03",
+                "archived": False,
+                "privacy_tier": "sensitive",
+            },
+        ]
+        mem_md = memory.MemoryRenderer.renderMemoryMd(rows)
+        self.assertTrue("clean_pref" in mem_md, self._diag(mem_md, "clean_pref"))
+        self.assertFalse("explicit_note" in mem_md, self._diag(mem_md, "explicit_note", False))
+
+        mem_all = memory.MemoryRenderer.renderMemoryMd(rows, max_tier="all")
+        self.assertTrue("explicit_note" in mem_all, self._diag(mem_all, "explicit_note"))
+
+        st_md = memory.MemoryRenderer.renderStoriesMd(rows)
+        self.assertFalse("sens_story" in st_md, self._diag(st_md, "sens_story", False))
+        st_all = memory.MemoryRenderer.renderStoriesMd(rows, max_tier="all")
+        self.assertTrue("sens_story" in st_all, self._diag(st_all, "sens_story"))
+
     def test_runStoreCli(self) -> None:
         """Verify buildStoreParser and runStoreCli execute add and query."""
         with tempfile.TemporaryDirectory() as tmp:

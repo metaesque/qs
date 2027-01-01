@@ -118,6 +118,39 @@ class TestDailyHtmlRenderer(unittest.TestCase):
         self.assertTrue("3 events hidden" in buf, f"Missing banner in {len(buf)}B")
         self.assertTrue("chrome: 2, gmail: 1" in buf, f"Missing breakdown in {len(buf)}B")
 
+    def test_renderDay_tombstone(self) -> None:
+        """Omit redacted banner and total counts when zero_tombstone is True."""
+        day_doc = {
+            "date_ymd": "2026-12-19",
+            "max_tier": "personal",
+            "audience": "family",
+            "zero_tombstone": True,
+            "total_events": 4,
+            "visible_count": 1,
+            "redacted_count": 3,
+            "redacted_by_stream": {"chrome": 2, "gmail": 1},
+            "stream_counts": {"bash": 1},
+            "events": [
+                {
+                    "event_id": "b1",
+                    "stream": "bash",
+                    "scope": "peridot",
+                    "event_kind": "bash_command",
+                    "privacy_tier": "personal",
+                    "start_epoch_ms": 1797681600000,
+                    "duration_sec": 5.0,
+                    "title": "git status",
+                    "text_body": "",
+                }
+            ],
+        }
+        buf = daily.DailyHtmlRenderer.renderDay(day_doc, tz="UTC")
+        self.assertTrue("git status" in buf, f"Missing visible event in {len(buf)}B")
+        self.assertTrue("audience: family" in buf, f"Missing audience label in {len(buf)}B")
+        self.assertFalse("Privacy gate active" in buf, "Leaked redacted banner")
+        self.assertFalse("events hidden" in buf, "Leaked hidden count")
+        self.assertFalse("of 4 events" in buf, "Leaked total_events denominator")
+
     def test_renderIndex(self) -> None:
         """Render index.html linking days newest-first with visible/hidden counts."""
         rng = {
@@ -134,6 +167,29 @@ class TestDailyHtmlRenderer(unittest.TestCase):
         self.assertTrue("2026-12-19.html" in buf, f"Missing newest day in {len(buf)}B")
         self.assertTrue("2026-12-18.html" in buf, f"Missing older day in {len(buf)}B")
         self.assertLess(buf.index("2026-12-19.html"), buf.index("2026-12-18.html"))
+
+    def test_renderIndex_tombstone(self) -> None:
+        """Omit Hidden column and hidden totals on zero-tombstone index renders."""
+        rng = {
+            "max_tier": "personal",
+            "audience": "family",
+            "zero_tombstone": True,
+            "dates": ["2026-12-19"],
+            "total_visible": 1,
+            "total_redacted": 3,
+            "days": {
+                "2026-12-19": {
+                    "visible_count": 1,
+                    "redacted_count": 3,
+                    "stream_counts": {"bash": 1},
+                }
+            },
+        }
+        buf = daily.DailyHtmlRenderer.renderIndex(rng, tz="UTC")
+        self.assertTrue("2026-12-19.html" in buf, f"Missing day link in {len(buf)}B")
+        self.assertTrue("audience: family" in buf, f"Missing audience in {len(buf)}B")
+        self.assertFalse("<th>Hidden</th>" in buf, "Leaked Hidden column")
+        self.assertFalse("Hidden:" in buf, "Leaked Hidden total")
 
     def test_flow_export(self) -> None:
         """Verify PEP 549 package export unwraps DailyHtmlRenderer cleanly."""

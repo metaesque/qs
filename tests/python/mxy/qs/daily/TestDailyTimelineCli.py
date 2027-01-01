@@ -132,6 +132,24 @@ class TestDailyTimelineCli(unittest.TestCase):
             day19 = (out_dir / "2026-12-19.html").read_text(encoding="utf-8")
             self.assertTrue("SENSITIVE_HIDDEN_MARKER" in day19, "Missing unlocked event")
 
+    def test_buildTimelines_audience(self) -> None:
+        """Emit zero-tombstone HTML and index when --audience is non-root."""
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = self._makePaths(tmp)
+            self._seedLedgers(paths)
+            out_dir = Path(tmp).resolve() / "family_out"
+            res = daily.DailyTimelineCli.buildTimelines(
+                paths=paths, audience="family", out_dir=out_dir, tz="UTC"
+            )
+            self.assertEqual(res["audience"], "family")
+            self.assertTrue(res["zero_tombstone"])
+            day19 = (out_dir / "2026-12-19.html").read_text(encoding="utf-8")
+            idx_html = (out_dir / "index.html").read_text(encoding="utf-8")
+            self.assertTrue("make test" in day19, f"Missing visible event in {len(day19)}B")
+            self.assertFalse("SENSITIVE_HIDDEN_MARKER" in day19, "Leaked sensitive event")
+            self.assertFalse("event hidden" in day19, "Leaked redacted banner")
+            self.assertFalse("<th>Hidden</th>" in idx_html, "Leaked Hidden column")
+
     def test_buildTimelines_single(self) -> None:
         """Render a single day when only START_DATE is passed and reject inverted."""
         with tempfile.TemporaryDirectory() as tmp:

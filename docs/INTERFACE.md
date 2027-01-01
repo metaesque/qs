@@ -19,7 +19,7 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - autoMigrate(cls, paths: Any) -> Dict[str, Any] - Run migrate automatically once active Paths constants target new names.
   - formatReport(cls, result: Mapping[str, Any]) -> str - Render <=80-column plain-text migration summary with Output receipts.
 
-### qs/lib/python/mxy/qs/Paths.py (430 lines, 17,194 bytes | Test: OK (qs/tests/python/mxy/qs/TestPaths.py))
+### qs/lib/python/mxy/qs/Paths.py (435 lines, 17,409 bytes | Test: OK (qs/tests/python/mxy/qs/TestPaths.py))
 
 - Summary: Zero-CWD workspace, snapshot, CAS, and Tier-2 path resolver for mxy.qs.
 - WMC Imports: mxy.core (workspace)
@@ -177,27 +177,27 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - instantiate(self, slug: str, **kwargs: Any) -> Any - Instantiate the concrete Stream subclass for slug bound to paths.
   - formatTable(cls, entries: Sequence[Mapping[str, Any]], max_width: int = 80) -> str - Render <=80-column TextTable listing dynamically discovered streams.
 
-### qs/lib/python/mxy/qs/daily/DailyHtmlRenderer.py (370 lines, 16,492 bytes | Test: OK (qs/tests/python/mxy/qs/daily/TestDailyHtmlRenderer.py))
+### qs/lib/python/mxy/qs/daily/DailyHtmlRenderer.py (424 lines, 18,560 bytes | Test: OK (qs/tests/python/mxy/qs/daily/TestDailyHtmlRenderer.py))
 
 - Summary: Zero-CDN interactive HTML renderer for per-day cross-stream QS timelines.
 - Class DailyHtmlRenderer - Renders standalone YYYY-MM-DD.html timelines and index.html navigation.
   - streamColor(cls, stream: str) -> str - Return deterministic CSS color for stream with HSL hash fallback.
   - formatTime(cls, epoch_ms: int, tz: str = 'America/Edmonton') -> str - Format UTC epoch milliseconds as HH:MM:SS in the requested timezone.
   - formatDuration(cls, duration_sec: float) -> str - Format positive duration/dwell seconds as a compact badge string.
-  - renderDay(cls, day_doc: Mapping[str, Any], *, tz: str = 'America/Edmonton', prev_date: Optional[str] = None, next_date: Optional[str] = None) -> str - Render a complete standalone HTML page for one YYYY-MM-DD timeline.
-  - renderIndex(cls, range_doc: Mapping[str, Any], *, tz: str = 'America/Edmonton') -> str - Render standalone index.html linking all generated daily timelines.
+  - renderDay(cls, day_doc: Mapping[str, Any], *, tz: str = 'America/Edmonton', prev_date: Optional[str] = None, next_date: Optional[str] = None, zero_tombstone: Optional[bool] = None) -> str - Render a complete standalone HTML page for one YYYY-MM-DD timeline.
+  - renderIndex(cls, range_doc: Mapping[str, Any], *, tz: str = 'America/Edmonton', zero_tombstone: Optional[bool] = None) -> str - Render standalone index.html linking all generated daily timelines.
 
-### qs/lib/python/mxy/qs/daily/DailyTimelineCli.py (224 lines, 8,582 bytes | Test: OK (qs/tests/python/mxy/qs/daily/TestDailyTimelineCli.py))
+### qs/lib/python/mxy/qs/daily/DailyTimelineCli.py (250 lines, 9,641 bytes | Test: OK (qs/tests/python/mxy/qs/daily/TestDailyTimelineCli.py))
 
 - Summary: CLI orchestration for qs daily cross-stream HTML timeline generation.
 - WMC Imports: mxy.core (log, workspace), mxy.qs (privacy, streams)
 - Class DailyTimelineCli - Implements qs daily [START [END]] with safe-by-default privacy gating.
   - configureParser(cls, sub: Any) -> argparse.ArgumentParser - Register the qs daily subcommand parser with safe defaults.
-  - buildTimelines(cls, paths: Optional[Any] = None, *, start_date: Optional[str] = None, end_date: Optional[str] = None, max_tier: str = DEFAULT_MAX_TIER, out_dir: Optional[str | Path] = None, streams_filter: Optional[Sequence[str]] = None, scopes_filter: Optional[Sequence[str]] = None, tz: str = DEFAULT_TZ, config_path: Optional[str | Path] = None) -> Dict[str, Any] - Load filtered daily events and write HTML pages and index atomically.
+  - buildTimelines(cls, paths: Optional[Any] = None, *, start_date: Optional[str] = None, end_date: Optional[str] = None, max_tier: str = DEFAULT_MAX_TIER, audience: Optional[str] = None, allowed_facets: Optional[Sequence[str]] = None, out_dir: Optional[str | Path] = None, streams_filter: Optional[Sequence[str]] = None, scopes_filter: Optional[Sequence[str]] = None, tz: str = DEFAULT_TZ, config_path: Optional[str | Path] = None) -> Dict[str, Any] - Load filtered daily events and write HTML pages and index atomically.
   - formatReport(cls, result: Mapping[str, Any], max_width: int = 80) -> str - Render <=80-column summary table and workspace-relative Output lines.
   - runCli(cls, paths: Any, args: argparse.Namespace) -> int - Execute qs daily CLI subcommand and emit TextTable or JSON output.
 
-### qs/lib/python/mxy/qs/daily/DayTimelineLoader.py (301 lines, 11,916 bytes | Test: OK (qs/tests/python/mxy/qs/daily/TestDayTimelineLoader.py))
+### qs/lib/python/mxy/qs/daily/DayTimelineLoader.py (353 lines, 13,966 bytes | Test: OK (qs/tests/python/mxy/qs/daily/TestDayTimelineLoader.py))
 
 - Summary: Cross-stream Tier-2 daily ledger loader with read-time privacy gating.
 - WMC Imports: mxy.qs (privacy, proto)
@@ -206,8 +206,67 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - discoverStreams(self, streams: Optional[Sequence[str]] = None, scopes: Optional[Sequence[str]] = None) -> List[Tuple[str, str, Path]] - Discover (stream, scope, days_dir) entries dynamically on disk.
   - listDates(self, start_date: Optional[str] = None, end_date: Optional[str] = None, streams: Optional[Sequence[str]] = None, scopes: Optional[Sequence[str]] = None) -> List[str] - Return sorted unique YYYY-MM-DD dates present across streams.
   - normalizeEvent(cls, raw: Mapping[str, Any], *, stream: str, scope: str, date_ymd: str) -> Dict[str, Any] - Normalize a QsEvent or legacy day record into a timeline item.
-  - loadDay(self, date_ymd: str, *, max_tier: str = privacy.SensitivityClassifier.TIER_PERSONAL, streams: Optional[Sequence[str]] = None, scopes: Optional[Sequence[str]] = None) -> Dict[str, Any] - Load, classify, and privacy-filter all events for one YYYY-MM-DD.
-  - loadRange(self, start_date: Optional[str] = None, end_date: Optional[str] = None, *, max_tier: str = privacy.SensitivityClassifier.TIER_PERSONAL, streams: Optional[Sequence[str]] = None, scopes: Optional[Sequence[str]] = None) -> Dict[str, Any] - Load filtered timelines across all discovered dates in [start, end].
+  - loadDay(self, date_ymd: str, *, max_tier: str = privacy.SensitivityClassifier.TIER_PERSONAL, audience: Optional[str] = None, allowed_facets: Optional[Sequence[str]] = None, streams: Optional[Sequence[str]] = None, scopes: Optional[Sequence[str]] = None) -> Dict[str, Any] - Load, classify, and privacy-filter all events for one YYYY-MM-DD.
+  - loadRange(self, start_date: Optional[str] = None, end_date: Optional[str] = None, *, max_tier: str = privacy.SensitivityClassifier.TIER_PERSONAL, audience: Optional[str] = None, allowed_facets: Optional[Sequence[str]] = None, streams: Optional[Sequence[str]] = None, scopes: Optional[Sequence[str]] = None) -> Dict[str, Any] - Load filtered timelines across all discovered dates in [start, end].
+
+### qs/lib/python/mxy/qs/diary/DiaryCli.py (280 lines, 12,040 bytes | Test: OK (qs/tests/python/mxy/qs/diary/TestDiaryCli.py))
+
+- Summary: CLI and loopback-only zero-CDN web companion entrypoint for local diary.
+- Class DiaryCli - Implements qs_diary.py turn, chat, personas, and loopback web commands.
+  - buildParser(cls) -> argparse.ArgumentParser - Build parser for local-farm private diary CLI and web companion.
+  - renderWebHtml(cls, session: DiarySession) -> str - Render standalone zero-CDN HTML interface for local diary companion.
+  - makeWebServer(cls, session: DiarySession, *, host: str = DEFAULT_WEB_HOST, port: int = 0) -> HTTPServer - Create loopback-only HTTPServer failing closed on non-loopback binds.
+  - runPersonas(cls, args: argparse.Namespace, *, environ: Optional[Mapping[str, str]] = None) -> int - List built-in and local overlay persona slugs.
+  - runTurn(cls, args: argparse.Namespace, *, environ: Optional[Mapping[str, str]] = None, http_fn: Optional[Callable[..., Dict[str, Any]]] = None) -> int - Send one diary turn and emit JSON or concise text output.
+  - runChat(cls, args: argparse.Namespace, *, environ: Optional[Mapping[str, str]] = None, http_fn: Optional[Callable[..., Dict[str, Any]]] = None, input_fn: Callable[[str], str] = input) -> int - Run interactive local-farm diary REPL until /quit or EOF.
+  - main(cls, argv: Optional[Sequence[str]] = None, *, environ: Optional[Mapping[str, str]] = None, http_fn: Optional[Callable[..., Dict[str, Any]]] = None, input_fn: Callable[[str], str] = input) -> int - Parse CLI arguments and dispatch local diary subcommands.
+
+### qs/lib/python/mxy/qs/diary/DiaryContextLoader.py (228 lines, 9,186 bytes | Test: OK (qs/tests/python/mxy/qs/diary/TestDiaryContextLoader.py))
+
+- Summary: Local-overlay longitudinal context and persona loader for private diary.
+- Class DiaryContextLoader - Loads longitudinal context and coaching personas from local qs overlays.
+  - __init__(self, paths: Optional[Any] = None, *, local_qs_dir: Optional[str | Path] = None, environ: Optional[Mapping[str, str]] = None) -> None - Bind qs.Paths and optional explicit local overlay root.
+  - localQsDir(self) -> Path - Resolve METAXY_ROOT/local/qs with fallback to qs/data/local.
+  - personasDir(self) -> Path - Return directory for user-authored local diary persona prompts.
+  - listPersonas(self) -> List[str] - Return sorted available persona slugs (built-in plus custom files).
+  - loadPersona(self, name: str = 'supportive') -> Dict[str, Any] - Load one persona prompt preferring custom local overlay overrides.
+  - loadContext(self, *, max_chars: int = DEFAULT_MAX_CHARS, max_sessions: int = DEFAULT_MAX_SESSIONS) -> Dict[str, Any] - Assemble bounded longitudinal context strictly from local qs files.
+  - buildSystemPrompt(self, persona: str = 'supportive', *, max_chars: int = DEFAULT_MAX_CHARS, max_sessions: int = DEFAULT_MAX_SESSIONS) -> Dict[str, Any] - Combine selected persona prompt and local longitudinal context.
+
+### qs/lib/python/mxy/qs/diary/DiarySession.py (183 lines, 7,508 bytes | Test: OK (qs/tests/python/mxy/qs/diary/TestDiarySession.py))
+
+- Summary: LAN-only local-farm interactive diary companion session client.
+- Class DiarySession - Runs fail-closed LAN-only LLM turns and persists them as SENSITIVE.
+  - __init__(self, paths: Optional[Any] = None, *, api_base: Optional[str] = None, model: str = DEFAULT_MODEL, persona: str = 'supportive', facets: Optional[Sequence[str]] = None, allow_cloud: bool = False, local_qs_dir: Optional[str | Path] = None, environ: Optional[Mapping[str, str]] = None, http_fn: Optional[Callable[[str, Mapping[str, Any], Mapping[str, str], float], Dict[str, Any]]] = None, clock_fn: Optional[Callable[[], datetime.datetime]] = None, session_id: Optional[str] = None, api_key: Optional[str] = None, timeout_sec: float = DEFAULT_TIMEOUT_SEC) -> None - Validate LAN route, load local persona/context, and bind DiaryStore.
+  - routeInfo(self) -> Dict[str, Any] - Return validated LAN route, persona, and active session metadata.
+  - systemPrompt(self) -> str - Return assembled Turn-1 system prompt with local longitudinal context.
+  - history(self) -> List[Dict[str, str]] - Return shallow copy of active conversation messages.
+  - sendTurn(self, prompt: str, *, facets: Optional[Sequence[str]] = None, title: Optional[str] = None) -> Dict[str, Any] - Send one user turn to the local-farm LLM and persist as SENSITIVE.
+
+### qs/lib/python/mxy/qs/diary/DiaryStore.py (249 lines, 9,657 bytes | Test: OK (qs/tests/python/mxy/qs/diary/TestDiaryStore.py))
+
+- Summary: Direct SENSITIVE local-overlay and Tier-2 persistence for private diary.
+- WMC Imports: mxy.core (workspace), mxy.qs (privacy, proto)
+- Class DiaryStore - Persists local diary sessions and SENSITIVE Tier-2 daily ledger events.
+  - __init__(self, paths: Optional[Any] = None, *, local_qs_dir: Optional[str | Path] = None, environ: Optional[Mapping[str, str]] = None, clock_fn: Optional[Callable[[], datetime.datetime]] = None) -> None - Bind qs.Paths, local overlay root, and optional deterministic clock.
+  - diaryDir(self) -> Path - Resolve private local diary root under METAXY_ROOT/local/qs/diary.
+  - sessionsDir(self) -> Path - Return directory storing per-session JSON transcripts.
+  - mintSessionId(self, seed: str = '', *, date_ymd: Optional[str] = None) -> str - Mint deterministic local session ID diary-YYYYMMDD-<hex8>.
+  - sessionPath(self, session_id: str) -> Path - Return validated JSON path for one local diary session.
+  - loadSession(self, session_id: str) -> Optional[Dict[str, Any]] - Load one persisted diary session JSON or return None if absent.
+  - listSessions(self, limit: int = 20) -> List[Dict[str, Any]] - Return newest-first summary dicts for local diary sessions.
+  - appendTurn(self, session_id: str, prompt: str, response: str, *, reasoning: str = '', persona: str = 'supportive', model: str = 'complex-model', facets: Optional[Sequence[str]] = None, title: Optional[str] = None) -> Dict[str, Any] - Persist one diary turn atomically as privacy_tier=sensitive.
+
+### qs/lib/python/mxy/qs/diary/LanEndpointGuard.py (167 lines, 5,893 bytes | Test: OK (qs/tests/python/mxy/qs/diary/TestLanEndpointGuard.py))
+
+- Summary: Fail-closed LAN and Tailscale endpoint and model guard for local diary.
+- Class LanEndpointGuard - Blocks non-LAN/cloud endpoints and cloud model routes unless overridden.
+  - isLocalHost(cls, host: str) -> bool - Return True only when host is loopback, RFC1918 LAN, or Tailscale.
+  - isCloudModel(cls, model: str) -> bool - Return True when model slug targets a cloud provider or hosted family.
+  - validateEndpoint(cls, url: str, *, allow_cloud: bool = False) -> Dict[str, Any] - Validate endpoint URL scheme and fail closed on non-LAN hosts.
+  - validateModel(cls, model: str, *, allow_cloud: bool = False) -> Dict[str, Any] - Validate model slug and fail closed on cloud-routed models.
+  - validateRoute(cls, url: str, model: str, *, allow_cloud: bool = False) -> Dict[str, Any] - Validate both endpoint host and model slug atomically.
+  - resolveUrl(cls, explicit_url: Optional[str] = None, *, environ: Optional[Mapping[str, str]] = None, allow_cloud: bool = False) -> str - Resolve local-farm OpenAI-compatible base URL and enforce LAN guard.
 
 ### qs/lib/python/mxy/qs/memory/MemoryHarvester.py (566 lines, 22,238 bytes | Test: OK (qs/tests/python/mxy/qs/memory/TestMemoryHarvester.py))
 
@@ -223,16 +282,16 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - configureParser(cls, sub: Any) -> argparse.ArgumentParser - Register the zero-CWD harvest-memories subcommand on qs_takeout.py.
   - runCli(cls, paths: Any, args: argparse.Namespace) -> int - Execute harvest-memories CLI subcommand and emit Output receipts.
 
-### qs/lib/python/mxy/qs/memory/MemoryRenderer.py (573 lines, 22,686 bytes | Test: OK (qs/tests/python/mxy/qs/memory/TestMemoryRenderer.py))
+### qs/lib/python/mxy/qs/memory/MemoryRenderer.py (617 lines, 24,387 bytes | Test: OK (qs/tests/python/mxy/qs/memory/TestMemoryRenderer.py))
 
 - Summary: Layer-A summary scanner and zero-backtick Markdown renderer for MemoryStore.
-- WMC Imports: mxy.core (workspace)
+- WMC Imports: mxy.core (workspace), mxy.qs (privacy)
 - Class MemoryRenderer - Extracts RECORDS_JSONL rows and renders MEMORY.md and STORIES_INDEX.md.
   - cleanText(cls, raw_text: Any) -> str - Strip inline backticks, em/en-dashes, and normalize founder names.
   - extractSummary(cls, markdown_text: str, default_source_ref: str = '', default_recorded_at: str = '', validator_fn: Optional[Callable[..., Dict[str, Any]]] = None) -> Tuple[List[Dict[str, Any]], int] - Extract MEM and STORY lines from 9-Kind RECORDS_JSONL blocks.
   - scanSummaries(cls, paths: Any, audiox_root: Optional[Path] = None, validator_fn: Optional[Callable[..., Dict[str, Any]]] = None) -> Dict[str, Any] - Read-only scan QS and AudioX analysis.md/summary.md trees for MEM/STORY.
-  - renderMemoryMd(cls, records: Sequence[Mapping[str, Any]]) -> str - Render zero-backtick MEMORY.md grouped by scope and category.
-  - renderStoriesMd(cls, records: Sequence[Mapping[str, Any]]) -> str - Render chronological STORIES_INDEX.md grouped by story_slug.
+  - renderMemoryMd(cls, records: Sequence[Mapping[str, Any]], *, max_tier: str = privacy.SensitivityClassifier.TIER_CONFIDENTIAL, classifier: Optional[Any] = None) -> str - Render zero-backtick MEMORY.md grouped by scope and category.
+  - renderStoriesMd(cls, records: Sequence[Mapping[str, Any]], *, max_tier: str = privacy.SensitivityClassifier.TIER_CONFIDENTIAL, classifier: Optional[Any] = None) -> str - Render chronological STORIES_INDEX.md grouped by story_slug.
   - buildStoreParser(cls, sub: Any, store_cls: Any) -> argparse.ArgumentParser - Register the zero-CWD memory subcommand on qs_takeout.py.
   - runStoreCli(cls, store_cls: Any, paths: Any, args: argparse.Namespace) -> int - Execute qs_takeout.py memory subcommand and emit Output receipts.
 
@@ -283,7 +342,7 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - configureParser(cls, sub: Any) -> argparse.ArgumentParser - Register audit-privacy subcommand parser.
   - runCli(cls, paths: Any, args: argparse.Namespace) -> int - Execute audit-privacy CLI command and emit TextTable or JSON.
 
-### qs/lib/python/mxy/qs/privacy/SensitivityClassifier.py (408 lines, 16,396 bytes | Test: OK (qs/tests/python/mxy/qs/privacy/TestSensitivityClassifier.py))
+### qs/lib/python/mxy/qs/privacy/SensitivityClassifier.py (731 lines, 28,891 bytes | Test: OK (qs/tests/python/mxy/qs/privacy/TestSensitivityClassifier.py))
 
 - Summary: Non-destructive read-time privacy and NSFW tier overlay classifier.
 - Class SensitivityClassifier - Assigns PUBLIC < PERSONAL < CONFIDENTIAL < SENSITIVE tiers read-only.
@@ -292,11 +351,14 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - normalizeTier(cls, raw_tier: Any) -> str - Normalize a tier or legacy privacy label to a canonical tier.
   - normalizeFilter(cls, raw_filter: Any) -> str - Normalize a --max-tier CLI filter including 'all'.
   - tierRank(cls, tier: str) -> int - Return integer ordering rank for a canonical tier.
-  - isAllowed(cls, tier: str, max_tier: str = TIER_PERSONAL) -> bool - Return True when tier is at or below max_tier (or max_tier=='all').
-  - templateConfig(cls) -> Dict[str, Any] - Return starter JSON template for ~/.config/wmc/qs/privacy.json.
-  - classify(self, event: Mapping[str, Any], *, stream: str = '', scope: str = '') -> Dict[str, Any] - Classify one event read-only and return tier, rank, and reasons.
+  - isAllowed(cls, tier: str, max_tier: str = TIER_PERSONAL, *, facets: Optional[Iterable[str]] = None, allowed_facets: Optional[Iterable[str]] = None) -> bool - Return True when tier and facets satisfy max_tier and allowed_facets.
+  - resolveAudience(cls, audience: str) -> Dict[str, Any] - Resolve a named audience preset into max_tier, facets, and tombstone.
+  - templateConfig(cls) -> Dict[str, Any] - Return starter JSON template for privacy.json rules.
+  - classify(self, event: Mapping[str, Any], *, stream: str = '', scope: str = '') -> Dict[str, Any] - Classify one event read-only and return tier, rank, facets, and reasons.
   - classifyTier(self, event: Mapping[str, Any], *, stream: str = '', scope: str = '') -> str - Return canonical sensitivity tier string for one event read-only.
-  - filterEvents(self, events: Iterable[Mapping[str, Any]], *, max_tier: str = TIER_PERSONAL, stream: str = '', scope: str = '') -> Dict[str, Any] - Partition events by max_tier without mutating source dictionaries.
+  - filterEvents(self, events: Iterable[Mapping[str, Any]], *, max_tier: str = TIER_PERSONAL, allowed_facets: Optional[Iterable[str]] = None, audience: Optional[str] = None, stream: str = '', scope: str = '') -> Dict[str, Any] - Partition events by tier and facets without mutating source dicts.
+  - filterTurns(self, turns: Iterable[Mapping[str, Any]], *, max_tier: str = TIER_PERSONAL, allowed_facets: Optional[Iterable[str]] = None, audience: Optional[str] = None, stream: str = 'gemini', scope: str = '') -> Dict[str, Any] - Filter chat turns by tier/facets and compute upward taint rollup.
+  - classifyChat(self, chat: Mapping[str, Any], *, stream: str = 'gemini', scope: str = '') -> Dict[str, Any] - Classify a chat and propagate max turn tier and union facets upward.
   - isScopeKnown(self, scope: str) -> bool - Return True when scope has an explicit built-in or user tier rule.
   - isDomainKnown(self, domain: str) -> bool - Return True when domain matches a configured domain tier rule.
   - isPathKnown(self, path_str: str) -> bool - Return True when path_str matches a configured path prefix rule.
@@ -1650,10 +1712,10 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - patchTitle(cls, paths: Any, account: str, chat_id: str, new_title: str) -> Dict[str, Any] - Patch one chat's title and file signatures in catalog_headers.json in O(1).
   - buildStatsSummary(cls, paths: Any, account: str) -> Optional[Dict[str, Any]] - Synthesize fast account stats summary with per-provider counts.
 
-### qs/lib/python/mxy/qs/takeout/gemini/catalog/IndexCompiler.py (558 lines, 24,848 bytes | Test: OK (qs/tests/python/mxy/qs/takeout/gemini/catalog/TestIndexCompiler.py))
+### qs/lib/python/mxy/qs/takeout/gemini/catalog/IndexCompiler.py (584 lines, 26,080 bytes | Test: OK (qs/tests/python/mxy/qs/takeout/gemini/catalog/TestIndexCompiler.py))
 
 - Summary: Two-Tier WORKSPACE_CHATS.md router and monthly shard compiler.
-- WMC Imports: mxy.core (workspace), mxy.qs.takeout.gemini (model)
+- WMC Imports: mxy.core (workspace), mxy.qs (privacy), mxy.qs.takeout.gemini (model)
 - Class IndexCompiler - Compiles WORKSPACE_CHATS.md (<=85 KB) and monthly turn shards.
   - cleanPlainLine(raw_text: str, max_chars: int = 240) -> str - Sanitize text into one zero-backtick line with clean names.
   - extractFirstSent(cls, markdown_text: str, max_chars: int = 160) -> str - Extract a concise 1-sentence plain summary from Markdown.
@@ -1663,7 +1725,7 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - resolveMonthSlug(cls, first_ymd: Optional[str], last_ymd: Optional[str]) -> str - Resolve YYYY_MM shard suffix from last_ymd or first_ymd.
   - renderRootMd(cls, items: Sequence[Mapping[str, Any]], skipped_counts: Mapping[str, int], max_bytes: int = MAX_ROOT_BYTES) -> Tuple[str, Dict[str, Any]] - Render zero-backtick WORKSPACE_CHATS.md bounded to <= max_bytes.
   - renderShardMd(cls, shard_slug: str, shard_items: Sequence[Mapping[str, Any]]) -> str - Render a 1-sentence-per-turn monthly shard with zero inline backticks.
-  - compileIndexes(cls, paths: Any, account: Optional[str] = None, root_out_path: Optional[Path] = None, docs_out_dir: Optional[Path] = None, max_root_bytes: int = MAX_ROOT_BYTES) -> Dict[str, Any] - Compile WORKSPACE_CHATS.md and monthly turn shards atomically.
+  - compileIndexes(cls, paths: Any, account: Optional[str] = None, root_out_path: Optional[Path] = None, docs_out_dir: Optional[Path] = None, max_root_bytes: int = MAX_ROOT_BYTES, max_tier: str = privacy.SensitivityClassifier.TIER_CONFIDENTIAL) -> Dict[str, Any] - Compile WORKSPACE_CHATS.md and monthly turn shards atomically.
 
 ### qs/lib/python/mxy/qs/takeout/gemini/catalog/ProvenanceReporter.py (558 lines, 25,050 bytes | Test: OK (qs/tests/python/mxy/qs/takeout/gemini/catalog/TestProvenanceReporter.py))
 
@@ -1801,18 +1863,17 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - buildChatWaves(cls, paths: Any, manifest: Mapping[str, Any], version: int = 11, wave_mode: Optional[str] = None, dry_run: bool = False) -> List[Dict[str, Any]] - Write <=200 KB newest-first wave packs and SPRINT files for chats.
   - buildAudioxWaves(cls, projects_root: Path, audiox_root: Path, manifest: Mapping[str, Any], version: int = 11, wave_mode: Optional[str] = None, dry_run: bool = False) -> List[Dict[str, Any]] - Write <=200 KB AudioX wave packs and SPRINT files across modes.
 
-### qs/lib/python/mxy/qs/takeout/gemini/corpus/StrategyChatExporter.py (632 lines, 27,508 bytes | Test: OK (qs/tests/python/mxy/qs/takeout/gemini/corpus/TestStrategyChatExporter.py))
+### qs/lib/python/mxy/qs/takeout/gemini/corpus/StrategyChatExporter.py (690 lines, 30,064 bytes | Test: OK (qs/tests/python/mxy/qs/takeout/gemini/corpus/TestStrategyChatExporter.py))
 
-- Summary: HCIP strategy-chat classifier and normalized 5-file transcript exporter.
-- WMC Imports: mxy.core (workspace), mxy.qs (takeout), mxy.qs.takeout.gemini (catalog, digest, store)
+- WMC Imports: mxy.core (workspace), mxy.qs (privacy, takeout), mxy.qs.takeout.gemini (catalog, digest, store), mxy.qs (takeout)
 - Class StrategyChatExporter - Exports tagged HCIP strategy chats into normalized 5-file folders.
   - defaultOutDir(cls, paths: Any) -> Path - Return default qs/data/hcip_chats root for normalized 5-file folders.
   - manifestPath(cls, paths: Any) -> Path - Return canonical qs/data/bundles/hcip_strategy_chats.json path.
   - stripBoilerplate(cls, prompt_md: str) -> str - Strip attached packs, discovery blocks, and code fences from prompt.
   - buildFolderSlug(cls, chat: Any) -> str - Build deterministic YYYYMMDD-slug-id8 folder name for one Chat.
-  - classifyChat(cls, chat: Any, paths: Optional[Any] = None, sprint_ledgers: Optional[Mapping[str, Any]] = None, include_sprints: bool = False) -> Dict[str, Any] - Classify whether chat is an eligible HCIP strategy/architecture chat.
+  - classifyChat(cls, chat: Any, paths: Optional[Any] = None, sprint_ledgers: Optional[Mapping[str, Any]] = None, include_sprints: bool = False, max_tier: str = privacy.SensitivityClassifier.TIER_CONFIDENTIAL) -> Dict[str, Any] - Classify whether chat is an eligible HCIP strategy/architecture chat.
   - exportChatFolder(cls, chat: Any, paths: Any, match_info: Mapping[str, Any], output_dir: Optional[Path] = None, dry_run: bool = False, force: bool = False) -> Dict[str, Any] - Export one HCIP chat into its normalized 5-file transcript.md folder.
-  - exportChats(cls, paths: Any, account: Optional[str] = None, chat_ids: Optional[Sequence[str]] = None, since_ymd: Optional[str] = None, until_ymd: Optional[str] = None, include_sprints: bool = False, output_dir: Optional[str | Path] = None, manifest_path: Optional[str | Path] = None, dry_run: bool = False, progress: Any = None, force: bool = False) -> Dict[str, Any] - Filter HCIP strategy chats and incrementally export 5-file folders.
+  - exportChats(cls, paths: Any, account: Optional[str] = None, chat_ids: Optional[Sequence[str]] = None, since_ymd: Optional[str] = None, until_ymd: Optional[str] = None, include_sprints: bool = False, output_dir: Optional[str | Path] = None, manifest_path: Optional[str | Path] = None, dry_run: bool = False, progress: Any = None, force: bool = False, max_tier: str = privacy.SensitivityClassifier.TIER_CONFIDENTIAL) -> Dict[str, Any] - Filter HCIP strategy chats and incrementally export 5-file folders.
   - configureParser(cls, sub: Any) -> argparse.ArgumentParser - Register zero-CWD export-hcip-chats subcommand on qs_takeout.py.
   - runCli(cls, paths: Any, args: argparse.Namespace) -> int - Execute export-hcip-chats CLI subcommand and emit Output receipts.
 

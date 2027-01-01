@@ -8,6 +8,7 @@ from .ArchetypeClassifier import ArchetypeClassifier
 from .ChatCatalog import ChatCatalog
 from .HeaderCache import HeaderCache
 from mxy.core import workspace  # AtomicFileWriter
+from mxy.qs import privacy  # SensitivityClassifier
 from mxy.qs.takeout.gemini import model  # Chat, Turn
 
 
@@ -481,6 +482,26 @@ class IndexCompiler:
             )
         return records
 
+    @staticmethod
+    def _isPrivacyAllowed(chat: Any, classifier: Any, max_tier: str) -> bool:
+        """Return True when chat and all turns satisfy upward taint max_tier."""
+        if classifier.normalizeFilter(max_tier) == privacy.SensitivityClassifier.FILTER_ALL:
+            return True
+        acct = str(getattr(chat, "account", "") or "")
+        turns = [
+            {
+                "prompt_markdown": str(getattr(t.prompt, "markdown", "") or ""),
+                "response_markdown": str(getattr(t.response, "markdown", "") or ""),
+            }
+            for t in (getattr(chat, "turns", None) or ())
+        ]
+        verdict = classifier.classifyChat(
+            {"title": str(chat.title() or ""), "account": acct, "turns": turns},
+            stream="gemini",
+            scope=acct,
+        )
+        return bool(classifier.isAllowed(verdict["tier"], max_tier))
+
     @classmethod
     def compileIndexes(
         cls,
@@ -489,13 +510,18 @@ class IndexCompiler:
         root_out_path: Optional[Path] = None,
         docs_out_dir: Optional[Path] = None,
         max_root_bytes: int = MAX_ROOT_BYTES,
+        max_tier: str = privacy.SensitivityClassifier.TIER_CONFIDENTIAL,
     ) -> Dict[str, Any]:
         """Compile WORKSPACE_CHATS.md and monthly turn shards atomically."""
         accounts = ChatCatalog.discoverAccounts(paths, account=account)
         raw_records = cls._loadDedupRecords(paths, accounts)
-        skipped_counts: Dict[str, int] = {"worker": 0, "dud": 0}
+        clf = privacy.SensitivityClassifier.fromPaths(paths)
+        skipped_counts: Dict[str, int] = {"worker": 0, "dud": 0, "sensitive": 0}
         items: List[Dict[str, Any]] = []
         for rec in raw_records:
+            if not cls._isPrivacyAllowed(rec["chat"], clf, max_tier):
+                skipped_counts["sensitive"] += 1
+                continue
             arch = ArchetypeClassifier.classifyArchetype(rec["chat"])
             if arch in skipped_counts:
                 skipped_counts[arch] += 1
