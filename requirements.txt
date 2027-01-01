@@ -1,1 +1,2 @@
-# Zero external pip dependencies required for Phase 1 (stdlib-only HTML/CAS/gzip).
+# Quantified Self Tier-2 dynamic proto3 descriptor and wire-parity dependency
+protobuf>=5.28

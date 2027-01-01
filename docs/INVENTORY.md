@@ -1,13 +1,13 @@
 # WORKSPACE INVENTORY: projects
-Scope: qs | Listed Files: 469 (6.25M) | Collapsed Cache Dirs: 9 (63719 files)
+Scope: qs | Listed Files: 469 (6.25M) | Collapsed Cache Dirs: 9 (64041 files)
 
-## qs (6 files, 30.4K)
+## qs (6 files, 30.5K)
 - .gitignore | 1.7K 76L
 - LICENSE | 10.5K 190L
 - Makefile | 17.6K 344L
 - project.json | 133B 9L | json:dict(name,port,style)
 - README.md | 520B 21L
-- requirements.txt | 83B 1L
+- requirements.txt | 93B 2L
 
 ## qs/bin (8 files, 6.6K)
 - qs.py | 877B 35L | cli; fn:build_parser,main
@@ -24,12 +24,12 @@ Scope: qs | Listed Files: 469 (6.25M) | Collapsed Cache Dirs: 9 (63719 files)
 - quota_calibration.json | 30.8K 1003L | json:dict(schema_version,generated_at,accounts,+15)
 - [cache/archive] account/ | 5545 files, 3260.75M (collapsed)
 - [cache/archive] analysis/ | 1108 files, 75.18M (collapsed)
-- [cache/archive] bundles/ | 1727 files, 240.08M (collapsed)
+- [cache/archive] bundles/ | 1735 files, 240.85M (collapsed)
 - [cache/archive] hcip_chats/ | 244 files, 18.34M (collapsed)
 - [cache/archive] memory/ | 28 files, 41.2K (collapsed)
 - [cache/archive] portal_bundle/ | 23 files, 32.7K (collapsed)
 - [cache/archive] sprints/ | 1 files, 516B (collapsed)
-- [cache/archive] stream/ | 54802 files, 3708.71M (collapsed)
+- [cache/archive] stream/ | 55116 files, 3715.34M (collapsed)
 - [cache/archive] stream_cas/ | 241 files, 1221.42M (collapsed)
 
 ## qs/docs (12 files, 579.9K)
