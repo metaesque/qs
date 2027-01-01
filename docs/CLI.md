@@ -94,6 +94,9 @@ Auto-generated Zero-CWD CLI and Make target index for qs.
 - **make -C qs hostmon-ingest-%** (pattern) - Ingest one host's hostmon episodes (e.g. hostmon-ingest-peridot)
 - **make -C qs hostmon-stats** - Print hostmon Tier-1 pack-shard, episode-kind, and top-app stats
 - **make -C qs hostmon-search-%** (pattern) - Case-insensitive regex search across hostmon timelines (e.g. hostmon-search-emacs)
+- **make -C qs dmarc-ingest** - Archive DMARC rua reports into CAS, Tier-1 shards, and Tier-2 ledgers
+- **make -C qs dmarc-audit** - Audit DMARC alignment, spoof alerts, and Squarespace DNS readiness
+- **make -C qs dmarc-stats** - Print DMARC Tier-1 shard and Tier-2 ledger telemetry
 - **make -C qs pilot-chat** - Export 1-item newest eligible chat Layer-A/Layer-B pilot queue and SPRINT wave
 - **make -C qs pilot-chat-preflight** - Dry-run 1-item pilot induced-KB preflight table without writing files
 - **make -C qs synthesize** - Export 5-file Layer-A and Layer-B chat synthesis waves

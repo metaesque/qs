@@ -1,5 +1,32 @@
 # qs Changelog
 
+## 2027-01-01 (Sprint QS-DMARC-AUDIT)
+
+- **DMARC Aggregate XML Archiver & Bounded Parser (mxy.qs.streams.dmarc):**
+  Added the 5-class mxy.qs.streams.dmarc subpackage (DmarcXmlParser,
+  DmarcReportArchiver, DmarcStream, DmarcAlignmentAuditor, and DmarcCli) with
+  PEP 549/562 leaf PackageExports and 1:1 offline Seatbelt single-SUT unit
+  tests honoring qs <= 65L method and <= 645L class caps. DmarcXmlParser parses
+  RFC 7489 .xml, .xml.gz/.gz, and .zip reports with a 10 MiB decompression cap
+  and pre-parse DOCTYPE/ENTITY XXE rejection.
+- **CAS Deduplication, Tier-1 Shards, & Tier-2 Spoof Alerts:** Built
+  DmarcReportArchiver composing mxy.core.archive.CasArchiveStore.storeBytes and
+  BaseTier1Store to deduplicate raw attachments across local, .eml, .mbox, and
+  injected read-only IMAP syncs by (org_name, report_id, domain) under
+  qs/data/stream_cas/dmarc/. Built DmarcStream (auto-discovered by
+  StreamRegistry) emitting dmarc_report and dmarc_spoof_alert QsEvents into
+  .pbl.gz daily ledgers under qs/data/stream/dmarc/<account>/days/.
+- **Alignment Auditor, Readiness CLI, Make Targets, & DNS Runbook:** Built
+  DmarcAlignmentAuditor detecting SPF/DKIM alignment failures and unauthorized
+  header_from addresses (such as billing@ or admin@) with 7-to-14-day staged
+  verdicts (HOLD_COLLECT, HOLD_FIX_ALIGNMENT, READY_QUARANTINE, READY_REJECT,
+  ENFORCED_REJECT) and human-gated Squarespace DNS, legacy GoDaddy
+  secureserver[.]net CNAME pruning, and notify.holst[.]ca isolation checklists.
+  Added DmarcCli (qs dmarc {ingest,audit,stats}), zero-variable dmarc-audit,
+  dmarc-ingest, and dmarc-stats targets in qs/Makefile, dmarc runtime ignores
+  in qs/.gitignore, and runbook updates across
+  qs/docs/{STREAMS,DESIGN,CHANGELOG}.md.
+
 ## 2026-12-23 (Sprint QS-TKO-MYACT)
 
 - **Multi-Product My Activity Subpackage (wmc.qs.takeout.myactivity):** Added

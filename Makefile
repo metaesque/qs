@@ -22,6 +22,7 @@ include ../.Makefile.inherit
 	food-ingest food-stats \
 	journal-ingest journal-stats \
 	hostmon-ingest hostmon-stats \
+	dmarc-ingest dmarc-audit dmarc-stats \
 	pilot-chat pilot-chat-preflight synthesize chats-queue \
 	chats-queue-summaries chats-queue-details export-hcip-chats \
 	gemini-ingest gemini-stats gemini-list gemini-bundle gemini-audit \
@@ -294,6 +295,15 @@ hostmon-stats: ## Print hostmon Tier-1 pack-shard, episode-kind, and top-app sta
 
 hostmon-search-%: ## Case-insensitive regex search across hostmon timelines (e.g. hostmon-search-emacs)
 	@$(PYTHON) "$(PROJECT_DIR)/bin/qs.py" stream search "$*" hostmon
+
+dmarc-ingest: ## Archive DMARC rua reports into CAS, Tier-1 shards, and Tier-2 ledgers
+	@$(PYTHON) "$(PROJECT_DIR)/bin/qs.py" dmarc ingest
+
+dmarc-audit: ## Audit DMARC alignment, spoof alerts, and Squarespace DNS readiness
+	@$(PYTHON) "$(PROJECT_DIR)/bin/qs.py" dmarc audit
+
+dmarc-stats: ## Print DMARC Tier-1 shard and Tier-2 ledger telemetry
+	@$(PYTHON) "$(PROJECT_DIR)/bin/qs.py" dmarc stats
 
 pilot-chat: ## Export 1-item newest eligible chat Layer-A/Layer-B pilot queue and SPRINT wave
 	@$(PYTHON) "$(PROJECT_DIR)/bin/qs.py" maint export-queue --pilot --export-sprints

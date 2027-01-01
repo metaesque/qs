@@ -664,6 +664,62 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - extractSearch(cls, raw_url: str, keyword_term: str = '') -> Dict[str, str] - Extract genuine search query from keyword term or URL search params.
   - scrubUrl(cls, raw_url: str, keyword_term: str = '') -> Dict[str, Any] - Scrub credentials, sensitive params, and OAuth fragments from URL.
 
+### qs/lib/python/mxy/qs/streams/dmarc/DmarcAlignmentAuditor.py (262 lines, 10,223 bytes | Test: OK (qs/tests/python/mxy/qs/streams/dmarc/TestDmarcAlignmentAuditor.py))
+
+- Summary: DMARC SPF/DKIM spoof detector, readiness scorer, and DNS transition runbook.
+- Class DmarcAlignmentAuditor - Scores 7-to-14-day DMARC alignment health and staged DNS readiness.
+  - __init__(self, window_days: int = 14, min_quarantine_days: int = MIN_QUARANTINE_DAYS, min_reject_days: int = MIN_REJECT_DAYS, pass_threshold: float = PASS_RATE_THRESHOLD, allowed_senders: Optional[Sequence[str]] = None) -> None - Configure audit window, readiness day floors, and allowed senders.
+  - dnsChecklist(cls, domain: str, verdict: str, current_policy: str = 'none') -> List[str] - Build human-gated Squarespace DNS and subdomain isolation checklist.
+  - auditDomain(self, domain: str, reports: Sequence[Mapping[str, Any]], now_epoch: Optional[int] = None) -> Dict[str, Any] - Audit one domain's DMARC reports for spoofs and policy readiness.
+  - auditReports(self, reports: Sequence[Mapping[str, Any]], domains: Optional[Sequence[str]] = None, now_epoch: Optional[int] = None) -> Dict[str, Any] - Group reports by domain and return multi-domain audit summary.
+
+### qs/lib/python/mxy/qs/streams/dmarc/DmarcCli.py (390 lines, 15,792 bytes | Test: OK (qs/tests/python/mxy/qs/streams/dmarc/TestDmarcCli.py))
+
+- Summary: Companion CLI for DMARC aggregate ingestion, spoof audit, and stats.
+- WMC Imports: mxy.core (log), mxy.qs (streams)
+- Class DmarcCli(streams.BaseStreamCli) - CLI handler for ingesting DMARC reports, auditing spoofs, and stats.
+  - configureParser(cls, sub: Any) -> argparse.ArgumentParser - Register the dmarc subcommand and its ingest/audit/stats actions.
+  - formatIngest(cls, payload: Mapping[str, Any]) -> str - Render <=80-column DMARC ingest summary table with Output receipts.
+  - formatAudit(cls, payload: Mapping[str, Any]) -> str - Render <=80-column DMARC audit table, spoof alerts, and DNS checklist.
+  - formatStats(cls, payload: Mapping[str, Any]) -> str - Render <=80-column DMARC Tier-1 and Tier-2 telemetry summary.
+  - runCli(cls, paths: Any, args: argparse.Namespace) -> int - Dispatch dmarc ingest, audit, or stats sub-action.
+  - main(cls, argv: Optional[Sequence[str]] = None) -> int - Run standalone DmarcCli parser for direct script invocation.
+
+### qs/lib/python/mxy/qs/streams/dmarc/DmarcReportArchiver.py (559 lines, 20,534 bytes | Test: OK (qs/tests/python/mxy/qs/streams/dmarc/TestDmarcReportArchiver.py))
+
+- Summary: CAS attachment deduplicator and Tier-1 shard archiver for DMARC reports.
+- WMC Imports: mxy.core (archive, mail), mxy.qs (streams)
+- Class DmarcReportArchiver(streams.BaseTier1Store) - Archives raw DMARC attachments in CAS and deduplicated reports in Tier-1.
+  - __init__(self, stream_cas_dir: str | Path, cas_store: Optional[Any] = None, parser: Optional[DmarcXmlParser] = None, domains: Optional[Sequence[str]] = None, account: str = '', clock_fn: Optional[Callable[[], str]] = None) -> None - Bind Tier-1 shard root, CasArchiveStore, parser, and domain filter.
+  - extractMimeAttachments(cls, msg: Message, source_label: str = '') -> List[Tuple[str, bytes]] - Extract supported DMARC attachment payloads from an email Message.
+  - extractPayloads(cls, fp: Path) -> List[Tuple[str, bytes]] - Read raw DMARC attachment (name, bytes) pairs from a local file.
+  - ingestPayloads(self, payloads: Sequence[Tuple[str, bytes]], *, source_kind: str = 'dmarc_local', rel_path: str = '', domains: Optional[Sequence[str]] = None, account: str = '', dry_run: bool = False, collect_records: bool = False) -> Dict[str, Any] - Archive attachments in CAS, parse RFC 7489 XML, and store in Tier-1.
+  - ingestImap(self, imap_client: Optional[Any] = None, *, fetch_fn: Optional[Callable[[], Iterable[bytes | Message | Tuple[str, bytes]]]] = None, imap_account: str = '', imap_mailbox: str = '', imap_query: str = '', imap_days: int = DEFAULT_IMAP_DAYS, imap_factory: Optional[Callable[[], Any]] = None, cred_path: Optional[str | Path] = None, home_dir: Optional[str | Path] = None, environ: Optional[Mapping[str, str]] = None, domains: Optional[Sequence[str]] = None, account: str = '', dry_run: bool = False, collect_records: bool = False) -> Dict[str, Any] - Ingest DMARC attachments from live read-only IMAP or injected seam.
+  - loadReports(self, domain: Optional[str] = None) -> List[Dict[str, Any]] - Load all persisted Tier-1 DMARC reports, optionally by domain.
+
+### qs/lib/python/mxy/qs/streams/dmarc/DmarcStream.py (331 lines, 13,081 bytes | Test: OK (qs/tests/python/mxy/qs/streams/dmarc/TestDmarcStream.py))
+
+- Summary: Three-tier QS stream plugin for RFC 7489 DMARC aggregate reports.
+- WMC Imports: mxy.core (archive, workspace), mxy.qs (proto)
+- Class DmarcStream(qs.Stream) - Ingests DMARC rua reports into CAS, Tier-1 shards, and Tier-2 ledgers.
+  - __init__(self, paths: Optional[Any] = None, account: str = DEFAULT_ACCOUNT, default_privacy_tier: str = 'private', *, defaultTier: Optional[str] = None, domains: Optional[Sequence[str]] = None, cas_store: Optional[Any] = None, clock_fn: Optional[Callable[[], str]] = None) -> None - Bind Paths, account scope, monitored domains, and optional CAS.
+  - archiver(self, domains: Optional[Sequence[str]] = None) -> DmarcReportArchiver - Build a DmarcReportArchiver bound to this stream's CAS and shards.
+  - getRaw(self, sources: Optional[Sequence[str | Path]] = None, imap_client: Optional[Any] = None, fetch_fn: Optional[Callable[[], Any]] = None, imap_account: str = '', imap_mailbox: str = '', imap_query: str = '', imap_days: int = DmarcReportArchiver.DEFAULT_IMAP_DAYS, imap_factory: Optional[Callable[[], Any]] = None, cred_path: Optional[str | Path] = None, domains: Optional[Sequence[str]] = None, force_rescan: bool = False, dry_run: bool = False, progress: Any = None, **kwargs: Any) -> Dict[str, Any] - Archive local and/or read-only IMAP DMARC attachments into CAS/T1.
+  - splitRaw(self, account: Optional[str] = None, domains: Optional[Sequence[str]] = None, day_format: str = DEFAULT_DAY_FORMAT, from_scratch: bool = False, dry_run: bool = False, **kwargs: Any) -> Dict[str, Any] - Materialize Tier-1 DMARC reports into Tier-2 .pbl.gz daily ledgers.
+  - cleanRaw(self, days: int = 14, domains: Optional[Sequence[str]] = None, allowed_senders: Optional[Sequence[str]] = None, now_epoch: Optional[int] = None, **kwargs: Any) -> Dict[str, Any] - Compute Tier-3 DMARC alignment and policy readiness rollups.
+
+### qs/lib/python/mxy/qs/streams/dmarc/DmarcXmlParser.py (368 lines, 15,188 bytes | Test: OK (qs/tests/python/mxy/qs/streams/dmarc/TestDmarcXmlParser.py))
+
+- Summary: Bounded RFC 7489 DMARC aggregate report parser for .xml, .xml.gz, and .zip.
+- Class DmarcXmlParser - Parses RFC 7489 DMARC rua reports with size caps and XXE rejection.
+  - __init__(self, max_bytes: int = MAX_XML_BYTES) -> None - Configure maximum uncompressed XML payload size in bytes.
+  - isSupportedName(cls, filename: str) -> bool - Return True if filename ends with a supported DMARC extension.
+  - dedupKey(cls, org_name: str, report_id: str, domain: str) -> str - Build canonical lowercase (org_name, report_id, domain) key.
+  - unpackPayload(self, data: bytes, filename: str = '') -> List[Tuple[str, bytes]] - Unpack raw .xml, .xml.gz/.gz, or .zip bytes into XML payloads.
+  - parseXml(self, xml_bytes: bytes, source_name: str = '') -> Dict[str, Any] - Validate and parse one uncompressed RFC 7489 XML feedback payload.
+  - parseBytes(self, data: bytes, filename: str = '') -> List[Dict[str, Any]] - Unpack .xml/.xml.gz/.zip bytes and parse all DMARC reports.
+  - parseFile(self, file_path: str | Path) -> List[Dict[str, Any]] - Read a local .xml, .xml.gz, .gz, or .zip file and parse reports.
+
 ### qs/lib/python/mxy/qs/streams/emacs/BufferScrubber.py (463 lines, 18,027 bytes | Test: OK (qs/tests/python/mxy/qs/streams/emacs/TestBufferScrubber.py))
 
 - Summary: Pre-hash buffer/path scrubber and mode/project classifier for Emacs logs.

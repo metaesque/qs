@@ -577,6 +577,43 @@ adds an offline zero-CDN chat.json HTML viewer:
   keep qs/data/raw/chrome/, qs/data/stream_cas/chrome/, qs/data/stream/chrome/,
   and qs/data/bundles/chat_html/ gitignored under /data/.
 
+## DMARC Aggregate XML Archiver, Spoof Alerting, & Readiness CLI
+
+To monitor post-activation SPF, 2048-bit DKIM, and DMARC alignment across
+holst[.]ca and parameterized sibling domains (such as metaxy[.]org) without
+duplicating binary attachments or dropping legitimate mail during policy
+tightening, mxy.qs.streams.dmarc provides five cohesive collaborators under
+qs/lib/python/mxy/qs/streams/dmarc/ (exposed via PEP 549/562 PackageExports):
+
+- **Bounded Defused XML Parser (DmarcXmlParser):** Parses RFC 7489 .xml,
+  .xml.gz/.gz, and .zip payloads using stdlib ElementTree guarded by a 10 MiB
+  streaming decompression ceiling and pre-parse DOCTYPE/ENTITY rejection,
+  normalizing metadata, published policy, per-IP SPF/DKIM alignment rows, and
+  canonical (org_name, report_id, domain) dedup keys.
+- **CAS & Tier-1 Shard Archiver (DmarcReportArchiver):** Subclasses
+  BaseTier1Store and composes mxy.core.archive.CasArchiveStore.storeBytes so
+  raw .xml/.xml.gz/.zip attachments deduplicate across repeated local, .eml,
+  .mbox, and injected read-only mxy.core.mail IMAP syncs while parsed reports
+  persist in UTC-Month SeekablePackShards under qs/data/stream_cas/dmarc/.
+- **Tier-2 Spoof Events & Policy Readiness Scorer (DmarcStream,
+  DmarcAlignmentAuditor):** DmarcStream (SCOPE_KIND account, auto-discovered by
+  StreamRegistry) writes dmarc_report and dmarc_spoof_alert QsEvents into
+  .pbl.gz daily ledgers via DayLedgerAdapter. DmarcAlignmentAuditor evaluates
+  7-to-14-day alignment pass rates, flags spoofed source IPs and unauthorized
+  header_from local-parts (billing@, admin@), and computes deterministic
+  verdicts (HOLD_COLLECT, HOLD_FIX_ALIGNMENT, READY_QUARANTINE, READY_REJECT,
+  ENFORCED_REJECT).
+- **Human-Gated Squarespace DNS & Subdomain Isolation Runbook (DmarcCli):**
+  Renders <= 80-column zero-backtick TextTable audit tables and human-gated DNS
+  checklists guiding Squarespace transitions (p=none -> p=quarantine; pct=100
+  for 1-2 weeks -> p=reject), auditing legacy GoDaddy imap/mail/pop/smtp
+  secureserver[.]net CNAME pruning, and documenting dedicated notify.holst[.]ca
+  subdomain isolation for future Cloud Run transactional mail.
+- **Tracked vs. Gitignored Hygiene:** Track all mxy.qs.streams.dmarc modules,
+  1:1 Test*.py mirrors, qs/Makefile dmarc-* targets, qs/.gitignore rules, and
+  docs updates in Git; keep qs/data/raw/dmarc/, qs/data/stream_cas/dmarc/, and
+  qs/data/stream/dmarc/ gitignored under qs/data/.
+
 ## Multi-LLM Provider Schema (Pre-Work for Cross-Provider Ingestion)
 
 To unify Gemini conversations with Claude, ChatGPT, and Grok transcripts under

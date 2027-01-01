@@ -344,6 +344,37 @@ qs/data/stream/hostmon/<host>/:
   make -C qs hostmon-ingest, hostmon-ingest-%, hostmon-stats, and
   hostmon-search-%.
 
+## DMARC Aggregate Report Stream (mxy.qs.streams.dmarc)
+
+The DMARC Aggregate Report stream (QS-DMARC-AUDIT, stream slug dmarc, scope
+kind account, ACTIVE) ingests RFC 7489 rua aggregate digests arriving for
+holst[.]ca and sibling domains (such as metaxy[.]org) into CasArchiveStore,
+Tier-1 pack shards under qs/data/stream_cas/dmarc/, and Tier-2 daily ledgers
+under qs/data/stream/dmarc/<account>/:
+
+- **Bounded RFC 7489 Parser (DmarcXmlParser):** Unpacks .xml, .xml.gz/.gz, and
+  .zip containers under a hard 10 MiB decompression cap (blocking gzip and zip
+  bombs) and rejects DOCTYPE/ENTITY declarations pre-parse (blocking XXE).
+  Extracts report_metadata, policy_published, and per-IP SPF/DKIM/disposition
+  rows with canonical (org_name, report_id, domain) deduplication keys.
+- **CAS Attachment Dedup & Tier-1 Shards (DmarcReportArchiver):** Archives raw
+  attachments into CasArchiveStore via storeBytes with zero duplicate blobs,
+  extracts attachments from local .xml/.xml.gz/.zip/.eml/.mbox sources or an
+  injected read-only IMAP seam, filters by parameterized domains, and persists
+  deduplicated reports in UTC-Month SeekablePackShards with atomic watermarks.
+- **Tier-2 Events & Readiness Auditor (DmarcStream, DmarcAlignmentAuditor):**
+  DmarcStream emits dmarc_report and dmarc_spoof_alert QsEvents into .pbl.gz
+  daily ledgers plus index.json. DmarcAlignmentAuditor flags unaligned IPs and
+  unauthorized header_from addresses (such as billing@ or admin@) over 7-to-14
+  day windows and scores staged verdicts (HOLD_COLLECT, HOLD_FIX_ALIGNMENT,
+  READY_QUARANTINE, READY_REJECT, ENFORCED_REJECT).
+- **Human-Gated DNS Enforcement Runbook & CLI (DmarcCli):** Operate via qs
+  dmarc {ingest,audit,stats} or zero-variable make -C qs dmarc-audit,
+  dmarc-ingest, and dmarc-stats. Advance Squarespace DNS strictly after clean
+  audits: p=none (>= 7d) -> p=quarantine; pct=100 (1-2 weeks) -> p=reject;
+  prune legacy GoDaddy imap/mail/pop/smtp secureserver[.]net CNAMEs; and
+  isolate future Cloud Run transactional mail under notify.holst[.]ca.
+
 ## Nutrition Stream & MetaNutri Bridge Roadmap (Planned)
 
 The planned Nutrition stream (stream slug nutrition, scope kind account,

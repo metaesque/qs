@@ -1,10 +1,10 @@
 # WORKSPACE INVENTORY: projects
-Scope: qs | Listed Files: 469 (6.25M) | Collapsed Cache Dirs: 9 (64041 files)
+Scope: qs | Listed Files: 480 (6.38M) | Collapsed Cache Dirs: 10 (64341 files)
 
-## qs (6 files, 30.5K)
-- .gitignore | 1.7K 76L
+## qs (6 files, 30.9K)
+- .gitignore | 1.7K 79L
 - LICENSE | 10.5K 190L
-- Makefile | 17.6K 344L
+- Makefile | 18.0K 354L
 - project.json | 133B 9L | json:dict(name,port,style)
 - README.md | 520B 21L
 - requirements.txt | 93B 2L
@@ -24,25 +24,26 @@ Scope: qs | Listed Files: 469 (6.25M) | Collapsed Cache Dirs: 9 (64041 files)
 - quota_calibration.json | 30.8K 1003L | json:dict(schema_version,generated_at,accounts,+15)
 - [cache/archive] account/ | 5545 files, 3260.75M (collapsed)
 - [cache/archive] analysis/ | 1108 files, 75.18M (collapsed)
-- [cache/archive] bundles/ | 1735 files, 240.85M (collapsed)
+- [cache/archive] bundles/ | 1742 files, 241.74M (collapsed)
 - [cache/archive] hcip_chats/ | 244 files, 18.34M (collapsed)
 - [cache/archive] memory/ | 28 files, 41.2K (collapsed)
 - [cache/archive] portal_bundle/ | 23 files, 32.7K (collapsed)
+- [cache/archive] raw/ | 1 files, 664B (collapsed)
 - [cache/archive] sprints/ | 1 files, 516B (collapsed)
-- [cache/archive] stream/ | 55116 files, 3715.34M (collapsed)
-- [cache/archive] stream_cas/ | 241 files, 1221.42M (collapsed)
+- [cache/archive] stream/ | 55405 files, 3724.79M (collapsed)
+- [cache/archive] stream_cas/ | 244 files, 1221.42M (collapsed)
 
-## qs/docs (12 files, 579.9K)
+## qs/docs (12 files, 593.8K)
 - AGENTS.md | 5.5K 83L
-- CHANGELOG.md | 49.4K 793L
+- CHANGELOG.md | 51.1K 820L
 - CHROME.md | 7.8K 151L
-- CLI.md | 12.6K 157L
+- CLI.md | 12.9K 160L
 - DECISIONS.md | 45.1K 837L
-- DESIGN.md | 51.4K 814L
+- DESIGN.md | 53.8K 851L
 - IMPLEMENTATION.md | 5.7K 106L
-- INTERFACE.md | 349.5K 2765L
+- INTERFACE.md | 357.0K 2821L
 - ROADMAP.md | 2.1K 37L
-- STREAMS.md | 36.0K 644L
+- STREAMS.md | 38.0K 675L
 - TKO_CHROME.md | 6.1K 117L
 - VLC.md | 8.8K 164L
 
@@ -126,6 +127,14 @@ Scope: qs | Listed Files: 469 (6.25M) | Collapsed Cache Dirs: 9 (64041 files)
 - Tier1Store.py | 22.1K 589L | ✓test; cls:Tier1Store(12m:watermarksPath,fileSha256,loadWatermarks,saveWatermarks,loadFileWatermarks,saveFileWatermarks,ingestLogs,hasSha,+4)
 - TimelineStore.py | 27.4K 678L | ✓test; cls:TimelineStore(10m:daysDir,indexPath,visitToEvent,searchToEvent,sessionToEvent,loadIndex,upsertRecords,rebuildIndex,+2)
 - UrlScrubber.py | 8.6K 270L | ✓test; cls:UrlScrubber(5m:isSensitiveParam,isAuthRedirect,normalizeDomain,extractSearch,scrubUrl)
+
+## qs/lib/python/mxy/qs/streams/dmarc (6 files, 73.4K)
+- __init__.py | 364B 13L
+- DmarcAlignmentAuditor.py | 10.0K 262L | ✓test; cls:DmarcAlignmentAuditor(3m:dnsChecklist,auditDomain,auditReports)
+- DmarcCli.py | 15.4K 390L | ✓test; cls:DmarcCli(6m:configureParser,formatIngest,formatAudit,formatStats,runCli,main)
+- DmarcReportArchiver.py | 20.1K 559L | ✓test; cls:DmarcReportArchiver(5m:extractMimeAttachments,extractPayloads,ingestPayloads,ingestImap,loadReports)
+- DmarcStream.py | 12.8K 331L | ✓test; cls:DmarcStream(4m:archiver,getRaw,splitRaw,cleanRaw)
+- DmarcXmlParser.py | 14.8K 368L | ✓test; cls:DmarcXmlParser(6m:isSupportedName,dedupKey,unpackPayload,parseXml,parseBytes,parseFile)
 
 ## qs/lib/python/mxy/qs/streams/emacs (8 files, 104.0K)
 - __init__.py | 2.7K 77L | cls:_ExportModule(0m)
@@ -410,6 +419,13 @@ Scope: qs | Listed Files: 469 (6.25M) | Collapsed Cache Dirs: 9 (64041 files)
 - TestTier1Store.py | 14.6K 336L | cli; cls:TestTier1Store(10m)
 - TestTimelineStore.py | 11.1K 258L | cli; cls:TestTimelineStore(9m)
 - TestUrlScrubber.py | 9.2K 227L | cli; cls:TestUrlScrubber(11m)
+
+## qs/tests/python/mxy/qs/streams/dmarc (5 files, 43.1K)
+- TestDmarcAlignmentAuditor.py | 6.3K 161L | cli; cls:TestDmarcAlignmentAuditor(9m)
+- TestDmarcCli.py | 8.2K 213L | cli; cls:TestDmarcCli(6m)
+- TestDmarcReportArchiver.py | 12.3K 304L | cli; cls:_FakeImapClient(1m),_FakeRawImapConn(3m),+1
+- TestDmarcStream.py | 6.0K 147L | cli; cls:TestDmarcStream(4m)
+- TestDmarcXmlParser.py | 10.3K 248L | cli; cls:TestDmarcXmlParser(12m)
 
 ## qs/tests/python/mxy/qs/streams/emacs (7 files, 83.7K)
 - TestBufferScrubber.py | 9.7K 233L | cli; cls:TestBufferScrubber(14m)
