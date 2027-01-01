@@ -6,7 +6,7 @@ so AI collaborators can pinpoint exact class files before requesting source.
 ## 1. CLI Entrypoints (bin/)
 
 - See qs/docs/CLI.md and WORKSPACE_CLI.md for CLI flags, subcommands, and Make targets.
-- Entrypoints (8): qs.py, qs_chrome.py, qs_food.py, qs_hostmon.py, qs_journal.py, qs_takeout.py, qs_vlc.py, qs_web.py
+- Entrypoints (9): qs.py, qs_chrome.py, qs_diary.py, qs_food.py, qs_hostmon.py, qs_journal.py, qs_takeout.py, qs_vlc.py, qs_web.py
 
 ## 2. Python Library Classes (lib/python/mxy/)
 

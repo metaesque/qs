@@ -3,7 +3,7 @@ PROJECT_BUILD_TARGETS := story-weaver web-stage
 
 include ../.Makefile.inherit
 
-.PHONY: daily daily-all stream-list stream-build stream-stats takeout-catalog audit-privacy \
+.PHONY: daily daily-all diary diary-web stream-list stream-build stream-stats takeout-catalog audit-privacy \
 	list chat-sources sync-audit clean-shims clean-shims-dry pb-verify pb-residuals index-chats quota quota-verbose quota-7d \
 	quota-30d quota-chats quota-graphs calibrate-quota last-turn audit-titles \
 	audit-titles-apply inspect-latest sprint-pack sprint-pack-last4 \
@@ -33,6 +33,12 @@ daily: ## Build privacy-gated (max-tier personal) per-day cross-stream HTML time
 
 daily-all: ## Build full unredacted (--max-tier all) per-day cross-stream HTML timelines
 	@$(PYTHON) "$(PROJECT_DIR)/bin/qs.py" daily --max-tier all
+
+diary: ## Start LAN-only local-farm private diary companion REPL (persists SENSITIVE)
+	@$(PYTHON) "$(PROJECT_DIR)/bin/qs_diary.py" chat
+
+diary-web: ## Start loopback-only zero-CDN local-farm diary companion UI on 127.0.0.1:7714
+	@$(PYTHON) "$(PROJECT_DIR)/bin/qs_diary.py" web
 
 stream-list: ## List dynamically discovered QS Stream plugins and companion CLIs
 	@$(PYTHON) "$(PROJECT_DIR)/bin/qs.py" stream list

@@ -1,17 +1,18 @@
 # WORKSPACE INVENTORY: projects
-Scope: qs | Listed Files: 491 (6.49M) | Collapsed Cache Dirs: 10 (64664 files)
+Scope: qs | Listed Files: 492 (6.49M) | Collapsed Cache Dirs: 10 (64670 files)
 
-## qs (6 files, 30.9K)
-- .gitignore | 1.7K 79L
+## qs (6 files, 31.3K)
+- .gitignore | 1.8K 81L
 - LICENSE | 10.5K 190L
-- Makefile | 18.0K 354L
+- Makefile | 18.3K 360L
 - project.json | 133B 9L | json:dict(name,port,style)
 - README.md | 520B 21L
 - requirements.txt | 93B 2L
 
-## qs/bin (8 files, 6.6K)
+## qs/bin (9 files, 7.3K)
 - qs.py | 877B 35L | cli; fn:build_parser,main
 - qs_chrome.py | 795B 27L | cli; fn:main
+- qs_diary.py | 789B 28L | cli; fn:main
 - qs_food.py | 645B 25L | cli; fn:main
 - qs_hostmon.py | 860B 30L | cli; fn:main
 - qs_journal.py | 665B 25L | cli; fn:main
@@ -24,20 +25,20 @@ Scope: qs | Listed Files: 491 (6.49M) | Collapsed Cache Dirs: 10 (64664 files)
 - quota_calibration.json | 30.8K 1003L | json:dict(schema_version,generated_at,accounts,+15)
 - [cache/archive] account/ | 5545 files, 3260.75M (collapsed)
 - [cache/archive] analysis/ | 1108 files, 75.18M (collapsed)
-- [cache/archive] bundles/ | 1749 files, 242.48M (collapsed)
+- [cache/archive] bundles/ | 1749 files, 242.51M (collapsed)
 - [cache/archive] hcip_chats/ | 244 files, 18.34M (collapsed)
 - [cache/archive] memory/ | 28 files, 41.2K (collapsed)
 - [cache/archive] portal_bundle/ | 23 files, 32.7K (collapsed)
 - [cache/archive] raw/ | 1 files, 664B (collapsed)
 - [cache/archive] sprints/ | 1 files, 516B (collapsed)
-- [cache/archive] stream/ | 55721 files, 3733.28M (collapsed)
+- [cache/archive] stream/ | 55727 files, 3733.62M (collapsed)
 - [cache/archive] stream_cas/ | 244 files, 1221.42M (collapsed)
 
-## qs/docs (12 files, 602.4K)
+## qs/docs (12 files, 602.8K)
 - AGENTS.md | 5.5K 83L
 - CHANGELOG.md | 51.1K 820L
 - CHROME.md | 7.8K 151L
-- CLI.md | 12.9K 160L
+- CLI.md | 13.2K 167L
 - DECISIONS.md | 45.1K 837L
 - DESIGN.md | 53.8K 851L
 - IMPLEMENTATION.md | 5.7K 106L
@@ -384,7 +385,7 @@ Scope: qs | Listed Files: 491 (6.49M) | Collapsed Cache Dirs: 10 (64664 files)
 - TestDailyTimelineCli.py | 8.6K 204L | cli; cls:TestDailyTimelineCli(8m)
 - TestDayTimelineLoader.py | 9.7K 244L | cli; cls:TestDayTimelineLoader(7m)
 
-## qs/tests/python/mxy/qs/diary (5 files, 22.8K)
+## qs/tests/python/mxy/qs/diary (5 files, 22.7K)
 - TestDiaryCli.py | 5.6K 143L | cli; cls:TestDiaryCli(3m)
 - TestDiaryContextLoader.py | 5.7K 131L | cli; cls:TestDiaryContextLoader(5m)
 - TestDiarySession.py | 3.7K 99L | cli; cls:TestDiarySession(2m)

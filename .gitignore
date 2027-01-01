@@ -26,6 +26,7 @@ __pycache__/
 /data/stream_cas/
 /data/stream_cas/chrome_takeout/
 /data/stream_cas/contacts/
+/data/stream_cas/diary/
 /data/stream_cas/dmarc/
 /data/stream_cas/gactivity/
 /data/stream_cas/hostmon/
@@ -33,6 +34,7 @@ __pycache__/
 /data/stream/
 /data/stream/chrome_takeout/
 /data/stream/contacts/
+/data/stream/diary/
 /data/stream/dmarc/
 /data/stream/gactivity/
 /data/stream/hostmon/

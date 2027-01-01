@@ -6,6 +6,8 @@ Auto-generated Zero-CWD CLI and Make target index for qs.
 
 - **make -C qs daily** - Build privacy-gated (max-tier personal) per-day cross-stream HTML timelines
 - **make -C qs daily-all** - Build full unredacted (--max-tier all) per-day cross-stream HTML timelines
+- **make -C qs diary** - Start LAN-only local-farm private diary companion REPL (persists SENSITIVE)
+- **make -C qs diary-web** - Start loopback-only zero-CDN local-farm diary companion UI on 127.0.0.1:7714
 - **make -C qs stream-list** - List dynamically discovered QS Stream plugins and companion CLIs
 - **make -C qs stream-build** - Build Tier-2 ledgers across all dynamically registered QS streams
 - **make -C qs stream-stats** - Print Tier-2 day, event, and scope stats across all QS streams
@@ -128,6 +130,11 @@ Auto-generated Zero-CWD CLI and Make target index for qs.
 
 - **Summary:** Zero-CWD CLI entrypoint for the mxy.qs.streams.chrome pipeline.
 - **Invoke:** python3 qs/bin/qs_chrome.py
+
+### qs/bin/qs_diary.py
+
+- **Summary:** Zero-CWD CLI and loopback web entrypoint for the local-farm QS diary.
+- **Invoke:** python3 qs/bin/qs_diary.py
 
 ### qs/bin/qs_food.py
 

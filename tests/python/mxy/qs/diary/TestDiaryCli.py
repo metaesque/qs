@@ -82,7 +82,7 @@ class TestDiaryCli(unittest.TestCase):
             self.assertEqual(doc["privacy_tier"], "sensitive")
             self.assertEqual(doc["response"], "Local companion reply.")
 
-    def test_main_cloud_blocked(self) -> None:
+    def test_main_cloud(self) -> None:
         """Return exit 1 when a cloud endpoint is requested without override."""
         with tempfile.TemporaryDirectory() as tmp:
             root = self._makeRoot(tmp)
