@@ -89,8 +89,9 @@ so AI collaborators can pinpoint exact class files before requesting source.
 
 - Summary: Backward-compatible WorkspacePaths alias shim for mxy.qs.Paths.
 
-### qs/lib/python/mxy/qs/cli/ChatCmd.py (597 lines, 26,934 bytes | Test: OK (qs/tests/python/mxy/qs/cli/TestChatCmd.py))
+### qs/lib/python/mxy/qs/cli/ChatCmd.py (599 lines, 26,978 bytes | Test: OK (qs/tests/python/mxy/qs/cli/TestChatCmd.py))
 
+- Summary: Clean qs chat CLI subcommand family.
 - WMC Imports: mxy.qs.takeout.gemini (catalog, corpus, digest, quota, store)
 - Class _ExplicitLimitAction(argparse.Action) - Record explicit -n/--limit CLI overrides while keeping default=25.
 - Class _AliasSubparsers - Proxy argparse subparsers renaming a registered subcommand cleanly.
@@ -146,7 +147,7 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - runMemory(cls, paths: Any, args: argparse.Namespace) -> int - Dispatch parsed qs memory <action> command.
   - runQuota(cls, paths: Any, args: argparse.Namespace) -> int - Dispatch parsed qs quota {status,calibrate} command.
 
-### qs/lib/python/mxy/qs/cli/QsCli.py (531 lines, 23,087 bytes | Test: OK (qs/tests/python/mxy/qs/cli/TestQsCli.py))
+### qs/lib/python/mxy/qs/cli/QsCli.py (526 lines, 23,054 bytes | Test: OK (qs/tests/python/mxy/qs/cli/TestQsCli.py))
 
 - Summary: Top-level 7-command noun/verb QS CLI router with hidden legacy dispatch.
 - WMC Imports: mxy.qs (daily, memory, privacy, proto, takeout), mxy.qs.takeout (tier1), mxy.qs.takeout.gemini (catalog, corpus, digest, quota, store)
@@ -1719,12 +1720,13 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - classifyArchetype(cls, chat: Any) -> str - Return canonical archetype slug ('rd', 'sprint', 'worker', 'dud', 'other').
   - summarizeCatalog(cls, chats: Sequence[Any]) -> Dict[str, Any] - Classify chats and aggregate counts and chat_ids per archetype.
 
-### qs/lib/python/mxy/qs/takeout/gemini/catalog/BucketClassifier.py (411 lines, 17,007 bytes | Test: OK (qs/tests/python/mxy/qs/takeout/gemini/catalog/TestBucketClassifier.py))
+### qs/lib/python/mxy/qs/takeout/gemini/catalog/BucketClassifier.py (550 lines, 22,783 bytes | Test: OK (qs/tests/python/mxy/qs/takeout/gemini/catalog/TestBucketClassifier.py))
 
 - Summary: 4-bucket archived chat classifier honoring sensitivity taint floors.
 - WMC Imports: mxy.core (log), mxy.qs (privacy), mxy.qs.takeout.gemini (digest)
 - Class BucketClassifier - Tags archived chats into hcip, metaxy:<project>, personal, or sensitive.
   - stripBoilerplate(cls, prompt_md: str) -> str - Strip attached packs, discovery blocks, and code fences from prompt.
+  - isSprintStub(cls, chat: Any) -> bool - Return True for <=1-turn automated sprint or discovery stubs.
   - classifyChat(cls, chat: Any, paths: Optional[Any] = None) -> Dict[str, Any] - Classify one Chat into sensitive, hcip, metaxy:<project>, or personal.
   - classifyBucket(cls, chat: Any, paths: Optional[Any] = None) -> str - Return canonical 4-bucket tag string for one Chat.
   - classifyCatalog(cls, paths: Any, account: Optional[str] = None, *, bucket: Optional[str] = None, limit: Optional[int] = None) -> Dict[str, Any] - Classify all archived chats for account and tally 4-bucket counts.
@@ -1904,17 +1906,32 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - ensureConversation(cls, chat: Any, paths: Any, *, dest_dir: Optional[Path] = None, dry_run: bool = False, force: bool = False) -> Dict[str, Any] - Write missing conversation.md to analysis and optional HCIP folder.
   - syncFiveFiles(cls, paths: Any, chat_id: str, *, dest_dir: Optional[Path] = None, dry_run: bool = False) -> Dict[str, Any] - Synchronize 5-file artifacts across analysis and HCIP chat folders.
 
-### qs/lib/python/mxy/qs/takeout/gemini/corpus/HcipWaveChainer.py (599 lines, 26,112 bytes | Test: OK (qs/tests/python/mxy/qs/takeout/gemini/corpus/TestHcipWaveChainer.py))
+### qs/lib/python/mxy/qs/takeout/gemini/corpus/HcipWaveCache.py (619 lines, 24,580 bytes | Test: OK (qs/tests/python/mxy/qs/takeout/gemini/corpus/TestHcipWaveCache.py))
+
+- Summary: Gitignored classification and 5-file readiness cache for hcip-waves.
+- WMC Imports: mxy.core (workspace), mxy.qs (privacy, takeout), mxy.qs.takeout.gemini (catalog, digest, store)
+- Class HcipWaveCache - Caches HCIP chat verdicts and 5-file readiness for sub-second status.
+  - cachePath(cls, paths: Any) -> Path - Return gitignored qs/data/bundles/hcip_chat_waves_cache.json path.
+  - envFingerprint(cls, paths: Any) -> Dict[str, Any] - Compute schema, classifier, privacy config, and ledger signatures.
+  - loadCache(cls, paths: Any) -> Dict[str, Any] - Load persisted cache if envFingerprint matches, else empty structure.
+  - saveCache(cls, paths: Any, doc: Mapping[str, Any]) -> Path - Persist cache dictionary atomically to gitignored bundles directory.
+  - chatSourceKey(cls, paths: Any, hdr: Mapping[str, Any]) -> Dict[str, Any] - Build lightweight (chat_id, turn_count, src_mtime_ns, updated_at) key.
+  - filesSignature(cls, ana_dir: Path, dest_dir: Path) -> Dict[str, Optional[List[int]]] - Collect lightweight stat() signatures for the 5 files in both roots.
+  - inspectFiles(cls, ana_dir: Path, dest_dir: Path, ver_int: int) -> Dict[str, Any] - Inspect 5-file readiness on disk and bundle its stat() signature.
+  - classifyChat(cls, chat: Any, paths: Any, ledgers: Mapping[str, Any]) -> Dict[str, Any] - Run single-pass taint, archetype, stub, and bucket classification.
+  - scanCatalog(cls, paths: Any, *, account: Optional[str] = None, chat_ids: Optional[Sequence[str]] = None, since_ymd: Optional[str] = None, until_ymd: Optional[str] = None, version: int = 12, include_sprints: bool = False, include_duds: bool = False, progress: Any = None, load_chats_fn: Optional[Callable[..., Sequence[Any]]] = None, err_stream: Optional[TextIO] = None) -> Dict[str, Any] - Scan catalog using persistent cache, hydrating only missed chats.
+
+### qs/lib/python/mxy/qs/takeout/gemini/corpus/HcipWaveChainer.py (671 lines, 29,277 bytes | Test: OK (qs/tests/python/mxy/qs/takeout/gemini/corpus/TestHcipWaveChainer.py))
 
 - Summary: End-to-end HCIP chat 5-file synthesis wave builder and stage-next chainer.
-- WMC Imports: mxy.core (workspace), mxy.qs (privacy), mxy.qs.takeout.gemini (catalog, digest)
+- WMC Imports: mxy.core (workspace), mxy.qs (privacy, takeout), mxy.qs.takeout.gemini (catalog, digest)
 - Class HcipWaveChainer - Filters clean HCIP chats and chains non-truncated 5-file waves.
   - manifestPath(cls, paths: Any) -> Path - Return canonical hcip_chat_waves_manifest.json path.
   - statePath(cls, paths: Any) -> Path - Return canonical hcip_chat_waves_state.json cursor path.
   - isTainted(cls, chat: Any, paths: Optional[Any] = None) -> Tuple[bool, List[str]] - Return (is_sensitive, reasons) enforcing [X] and /x quarantine.
-  - filterHcipChats(cls, paths: Any, *, account: Optional[str] = None, chat_ids: Optional[Sequence[str]] = None, since_ymd: Optional[str] = None, until_ymd: Optional[str] = None, include_sprints: bool = False, include_duds: bool = False) -> Dict[str, Any] - Load catalog and return clean HCIP chats plus skip tallies.
-  - buildWaves(cls, paths: Any, *, account: Optional[str] = None, chat_ids: Optional[Sequence[str]] = None, since_ymd: Optional[str] = None, until_ymd: Optional[str] = None, version: Optional[int] = None, include_sprints: bool = False, include_duds: bool = False, force: bool = False, materialize: bool = True, dry_run: bool = False) -> Dict[str, Any] - Filter clean HCIP chats, export transcripts, and build 5-file waves.
-  - stageNext(cls, paths: Any, *, account: Optional[str] = None, chat_ids: Optional[Sequence[str]] = None, since_ymd: Optional[str] = None, until_ymd: Optional[str] = None, version: Optional[int] = None, include_sprints: bool = False, include_duds: bool = False, force: bool = False, reset_state: bool = False, send: bool = False, chat_scope: Optional[str] = None, bridge_url: str = digest.ForensicPacker.DEFAULT_BRIDGE_URL, dry_run: bool = False, urlopen_fn: Optional[Callable[..., Any]] = None) -> Dict[str, Any] - Build missing transcripts/waves and stage the next pending HCIP wave.
+  - filterHcipChats(cls, paths: Any, *, account: Optional[str] = None, chat_ids: Optional[Sequence[str]] = None, since_ymd: Optional[str] = None, until_ymd: Optional[str] = None, include_sprints: bool = False, include_duds: bool = False, progress: Any = None) -> Dict[str, Any] - Scan catalog via HcipWaveCache and hydrate only selected HCIP chats.
+  - buildWaves(cls, paths: Any, *, account: Optional[str] = None, chat_ids: Optional[Sequence[str]] = None, since_ymd: Optional[str] = None, until_ymd: Optional[str] = None, version: Optional[int] = None, include_sprints: bool = False, include_duds: bool = False, force: bool = False, materialize: bool = True, dry_run: bool = False, progress: Any = None, load_chats_fn: Optional[Callable[..., Sequence[Any]]] = None) -> Dict[str, Any] - Filter clean HCIP chats via cache, export transcripts, and build waves.
+  - stageNext(cls, paths: Any, *, account: Optional[str] = None, chat_ids: Optional[Sequence[str]] = None, since_ymd: Optional[str] = None, until_ymd: Optional[str] = None, version: Optional[int] = None, include_sprints: bool = False, include_duds: bool = False, force: bool = False, reset_state: bool = False, send: bool = False, chat_scope: Optional[str] = None, bridge_url: str = digest.ForensicPacker.DEFAULT_BRIDGE_URL, dry_run: bool = False, progress: Any = None, urlopen_fn: Optional[Callable[..., Any]] = None) -> Dict[str, Any] - Build missing transcripts/waves and stage the next pending HCIP wave.
   - formatStatus(cls, report: Mapping[str, Any], max_width: int = 80) -> str - Render <=80-col zero-backtick HCIP 5-file synthesis status report.
   - formatPreflight(cls, report: Mapping[str, Any], max_width: int = 80) -> str - Render <=80-col zero-backtick wave preflight table and receipts.
   - configureParser(cls, sub: Any) -> argparse.ArgumentParser - Register the mqs chat hcip-waves subcommand parser.

@@ -225,6 +225,51 @@ class TestHcipWaveChainer(unittest.TestCase):
             self.assertTrue("TAIL_CANARY_LB" in lb_pack, "Truncated Layer-B analysis.md")
             self.assertTrue(rep["all_caps_ok"])
 
+    def test_buildWaves_cached(self) -> None:
+        """Serve warm --status from cache with zero reloads and filter stubs."""
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = self._seedWorkspace(tmp)
+            istore = store.IntermediaryStore(paths, "wade")
+            istore.upsertChats([
+                self._makeChat("hcip_hum", "hcip: Venlo Heat", [(_HCIP_PROMPT, _HCIP_RESP)]),
+                self._makeChat(
+                    "hcip_stub",
+                    "hcip: Turn-1 Recon",
+                    [("# Sprint HCIP-SYNC: Sync\nRun Turn-1 Recon.", "[READ]\nhcip/Makefile\n[/READ]\n")],
+                ),
+            ])
+            cold = corpus.HcipWaveChainer.buildWaves(
+                paths, version=12, materialize=False, dry_run=True
+            )
+            self.assertEqual(cold["hcip_chat_count"], 1)
+            self.assertEqual(cold["cache_misses"], 2)
+            self.assertEqual(cold["skipped_counts"]["excluded_sprint_stub"], 1)
+            self.assertEqual([c["chat_id"] for c in cold["chats"]], ["hcip_hum"])
+
+            reloads: list[list[str]] = []
+
+            def _noLoad(_p: Any, _a: Any, cids: Sequence[str]) -> Sequence[Any]:
+                reloads.append(list(cids))
+                return []
+
+            warm = corpus.HcipWaveChainer.buildWaves(
+                paths, version=12, materialize=False, dry_run=True, load_chats_fn=_noLoad
+            )
+            self.assertEqual(reloads, [])
+            self.assertEqual(warm["cache_hits"], 2)
+            self.assertEqual(warm["cache_misses"], 0)
+            self.assertEqual([c["chat_id"] for c in warm["chats"]], ["hcip_hum"])
+
+            with_stubs = corpus.HcipWaveChainer.buildWaves(
+                paths, version=12, include_sprints=True, materialize=False,
+                dry_run=True, load_chats_fn=_noLoad,
+            )
+            self.assertEqual(reloads, [])
+            self.assertEqual(
+                sorted(c["chat_id"] for c in with_stubs["chats"]),
+                ["hcip_hum", "hcip_stub"],
+            )
+
     def test_stageNext(self) -> None:
         """Advance wave cursor across online dispatches and retry when offline."""
         with tempfile.TemporaryDirectory() as tmp:
@@ -308,6 +353,35 @@ class TestHcipWaveChainer(unittest.TestCase):
                 )
             self.assertEqual(rc_g, 0)
             self.assertTrue("[STAGE-NEXT] Queued hcip-la-w01" in sg_buf.getvalue())
+
+    def test_runCli_progress(self) -> None:
+        """Emit live ProgressReporter lines to stderr on cold --status only."""
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = self._seedWorkspace(tmp)
+            istore = store.IntermediaryStore(paths, "wade")
+            istore.upsertChats([
+                self._makeChat("prog_hcip", "hcip: Microgrid", [(_HCIP_PROMPT, _HCIP_RESP)]),
+            ])
+            parser = argparse.ArgumentParser()
+            corpus.HcipWaveChainer.configureParser(parser.add_subparsers(dest="cmd"))
+
+            out_c, err_c = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out_c), contextlib.redirect_stderr(err_c):
+                rc_c = corpus.HcipWaveChainer.runCli(
+                    paths, parser.parse_args(["hcip-waves", "--status"])
+                )
+            self.assertEqual(rc_c, 0)
+            self.assertTrue(len(err_c.getvalue()) > 0, "Expected cold stderr progress")
+
+            out_j, err_j = io.StringIO(), io.StringIO()
+            corpus.HcipWaveCache.cachePath(paths).unlink()
+            with contextlib.redirect_stdout(out_j), contextlib.redirect_stderr(err_j):
+                rc_j = corpus.HcipWaveChainer.runCli(
+                    paths, parser.parse_args(["hcip-waves", "--status", "--json"])
+                )
+            self.assertEqual(rc_j, 0)
+            self.assertEqual(err_j.getvalue(), "")
+            self.assertEqual(json.loads(out_j.getvalue())["hcip_chat_count"], 1)
 
     def test_flow_export(self) -> None:
         """Verify PEP 549 package export unwraps HcipWaveChainer cleanly."""

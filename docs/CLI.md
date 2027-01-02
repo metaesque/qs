@@ -127,7 +127,7 @@ Auto-generated Zero-CWD CLI and Make target index for qs.
 
 ### qs/bin/qs.py
 
-- **Summary:** Zero-CWD primary CLI entrypoint for MetaClaw Quantified Self (qs).
+- **Summary:** Zero-CWD canonical qs CLI and interactive shell entrypoint for mxy.qs.
 - **Invoke:** python3 qs/bin/qs.py
 
 ### qs/bin/qs_chrome.py

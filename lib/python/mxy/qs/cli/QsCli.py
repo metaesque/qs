@@ -458,43 +458,38 @@ class QsCli:
         help_hit = HelpFormatter.inspectHelp(raw_argv)
         if help_hit is not None:
             kind, cat = help_hit
-            if kind == "category":
-                out.write(HelpFormatter.renderCatHelp(cat))
-            else:
-                out.write(HelpFormatter.renderHelpsh(exec_path=exec_path))
+            txt = HelpFormatter.renderCatHelp(cat) if kind == "category" else HelpFormatter.renderHelpsh(exec_path=exec_path)
+            out.write(txt)
             return 0
 
         lead_opts, rest = cls._splitGlobalOpts(raw_argv)
         if rest and rest[0].lower() in ("shell", "sh"):
             repl = ShellRepl(
                 executor=lambda toks: cls.main(
-                    [*lead_opts, *toks],
-                    exec_path=exec_path,
-                    in_stream=in_stream,
-                    out_stream=out_stream,
-                    err_stream=err_stream,
+                    [*lead_opts, *toks], exec_path=exec_path,
+                    in_stream=in_stream, out_stream=out_stream, err_stream=err_stream,
                 ),
-                in_stream=in_stream,
-                out_stream=out,
-                err_stream=err,
+                in_stream=in_stream, out_stream=out, err_stream=err,
             )
             return int(repl.run(rest[1:]))
 
         mode, eff_argv = cls.normalizeArgv(raw_argv)
         reg = StreamRegistry()
         parser = cls._buildModeParser(mode, eff_argv, reg)
-        args = parser.parse_args(eff_argv)
+        try:
+            args = parser.parse_args(eff_argv)
+        except SystemExit as exc:
+            return int(exc.code) if isinstance(exc.code, int) else 1
         if not args.subcommand:
             out.write(HelpFormatter.renderHelpsh(exec_path=exec_path))
             return 0
 
         paths = qs.Paths(projectsRoot=args.projects_root, archiveRoot=args.archive_root)
         reg.paths = paths
-        is_mig_paths = (
-            args.subcommand == "migrate-paths"
-            or (args.subcommand == "maint" and getattr(args, "maint_action", "") == "migrate-paths")
+        is_mig = args.subcommand == "migrate-paths" or (
+            args.subcommand == "maint" and getattr(args, "maint_action", "") == "migrate-paths"
         )
-        if not is_mig_paths:
+        if not is_mig:
             qs.PathMigrator.autoMigrate(paths)
 
         try:

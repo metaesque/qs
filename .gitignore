@@ -55,6 +55,7 @@ __pycache__/
 /data/bundles/*.html
 /data/bundles/quota_graph*
 /data/bundles/hcip_chat_*
+/data/bundles/hcip_chat_waves_cache.json
 /data/bundles/corpus_hcip_chat_*
 /data/bundles/sprint_hcip_chats_*
 /data/bundles/sprint_pack*.txt

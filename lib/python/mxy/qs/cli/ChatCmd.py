@@ -1,3 +1,5 @@
+"""Clean qs chat CLI subcommand family."""
+
 import argparse
 import json
 from pathlib import Path

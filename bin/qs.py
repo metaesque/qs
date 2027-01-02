@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Zero-CWD primary CLI entrypoint for MetaClaw Quantified Self (qs)."""
+"""Zero-CWD canonical qs CLI and interactive shell entrypoint for mxy.qs."""
 
 import argparse
 from pathlib import Path
@@ -25,7 +25,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    """Execute qs CLI command via QsCli with resolved executable path."""
+    """Execute qs CLI or interactive shell via QsCli with resolved exec_path."""
     return cli.QsCli.main(argv, exec_path=str(EXEC_PATH))
 
 

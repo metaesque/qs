@@ -11,12 +11,13 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from .EpochArchiver import EpochArchiver
 from .HcipRubricPacker import HcipRubricPacker
+from .HcipWaveCache import HcipWaveCache
 from .HcipWaveEmitter import HcipWaveEmitter
 from .LegacyMigrator import LegacyMigrator
 from .ManifestBuilder import ManifestBuilder
 from .StrategyChatExporter import StrategyChatExporter
 from mxy.core import workspace  # AtomicFileWriter
-from mxy.qs import privacy  # SensitivityClassifier
+from mxy.qs import privacy, takeout  # ProgressReporter, SensitivityClassifier
 from mxy.qs.takeout.gemini import catalog, digest  # ArchetypeClassifier, BucketClassifier, DigestBundler, ForensicPacker, TitleAuditor
 
 _RAW_TAINT_RE = re.compile(
@@ -94,14 +95,16 @@ class HcipWaveChainer:
         arch = str(catalog.ArchetypeClassifier.classifyChat(chat)["archetype"])
         if arch == catalog.ArchetypeClassifier.ARCHETYPE_WORKER:
             return {"selected": False, "reason": "excluded_worker"}
+        bv = catalog.BucketClassifier.classifyChat(chat, paths=paths)
+        if bool(bv.get("is_sprint_stub")) and not include_sprints:
+            return {"selected": False, "reason": "excluded_sprint_stub"}
+        is_sprint = StrategyChatExporter._isSprintChat(chat, arch, ledgers)
+        if is_sprint and not include_sprints:
+            return {"selected": False, "reason": "excluded_sprint"}
         if arch == catalog.ArchetypeClassifier.ARCHETYPE_DUD and not include_duds:
             ana_dir = paths.chatAnalysisDir(chat.chat_id)
             if not LegacyMigrator.hasRecordsLayerA(ana_dir):
                 return {"selected": False, "reason": "excluded_dud"}
-        is_sprint = StrategyChatExporter._isSprintChat(chat, arch, ledgers)
-        if is_sprint and not include_sprints:
-            return {"selected": False, "reason": "excluded_sprint"}
-        bv = catalog.BucketClassifier.classifyChat(chat, paths=paths)
         if (
             bv["primary_bucket"] != catalog.BucketClassifier.BUCKET_HCIP
             or bv["bucket"] != catalog.BucketClassifier.BUCKET_HCIP
@@ -129,48 +132,50 @@ class HcipWaveChainer:
         until_ymd: Optional[str] = None,
         include_sprints: bool = False,
         include_duds: bool = False,
+        progress: Any = None,
     ) -> Dict[str, Any]:
-        """Load catalog and return clean HCIP chats plus skip tallies."""
-        chats, _wanted = StrategyChatExporter._loadTargetChats(
-            paths, account, chat_ids, None
+        """Scan catalog via HcipWaveCache and hydrate only selected HCIP chats."""
+        scan = HcipWaveCache.scanCatalog(
+            paths,
+            account=account,
+            chat_ids=chat_ids,
+            since_ymd=since_ymd,
+            until_ymd=until_ymd,
+            include_sprints=include_sprints,
+            include_duds=include_duds,
+            progress=progress,
         )
-        norm_since = digest.DigestBundler.normYmdBound(since_ymd)
-        norm_until = digest.DigestBundler.normYmdBound(until_ymd)
-        ledgers = catalog.TitleAuditor.loadSprintLedgers(paths)
-        selected: List[Tuple[Any, Dict[str, Any]]] = []
-        skipped: Dict[str, int] = {}
-        excluded_sensitive_ids: List[str] = []
-        for chat in chats:
-            c_start, c_end = chat.dateSpanYmd()
-            if (
-                norm_since and c_end and c_end != "0000-00-00" and c_end < norm_since
-            ) or (
-                norm_until and c_start and c_start != "0000-00-00" and c_start > norm_until
-            ):
-                skipped["date_filtered"] = skipped.get("date_filtered", 0) + 1
-                continue
-            verdict = cls._classifyHcip(
-                chat, paths, ledgers, include_sprints, include_duds=include_duds
+        sel_ids = [str(r["chat_id"]) for r in scan["selected"]]
+        hydrated: Dict[str, Any] = {}
+        if sel_ids:
+            loaded, _ = StrategyChatExporter._loadTargetChats(
+                paths, account, sel_ids, None
             )
-            if not verdict["selected"]:
-                rsn = str(verdict["reason"])
-                skipped[rsn] = skipped.get(rsn, 0) + 1
-                if rsn == "excluded_sensitive":
-                    excluded_sensitive_ids.append(str(chat.chat_id))
+            hydrated = {str(c.chat_id).strip().lower(): c for c in loaded}
+        selected: List[Tuple[Any, Dict[str, Any]]] = []
+        for row in scan["selected"]:
+            cid = str(row["chat_id"])
+            chat = hydrated.get(cid)
+            if chat is None:
                 continue
+            v = row.get("verdict") or {}
+            reasons = list(v.get("hcip_reasons") or (row.get("match_reason") or "hcip_bucket",))
+            verdict = {
+                "selected": True,
+                "reason": str(row.get("match_reason") or reasons[0]),
+                "archetype": "sprint" if v.get("is_sprint") else str(v.get("archetype") or "other"),
+                "match_reasons": reasons,
+                "bucket": "hcip",
+                "primary_bucket": "hcip",
+            }
             selected.append((chat, verdict))
-        selected.sort(
-            key=lambda pair: (
-                str(pair[0].dateSpanYmd()[1] or pair[0].dateSpanYmd()[0] or ""),
-                str(pair[0].chat_id),
-            ),
-            reverse=True,
-        )
         return {
-            "scanned_count": len(chats),
+            "scanned_count": scan["scanned_count"],
+            "cache_hits": scan["cache_hits"],
+            "cache_misses": scan["cache_misses"],
             "selected": selected,
-            "skipped_counts": skipped,
-            "excluded_sensitive_ids": sorted(excluded_sensitive_ids),
+            "skipped_counts": scan["skipped_counts"],
+            "excluded_sensitive_ids": scan["excluded_sensitive_ids"],
         }
 
     @staticmethod
@@ -238,6 +243,36 @@ class HcipWaveChainer:
             "needs_layer_b": needs_lb, "ready_layer_b": bool(needs_lb and has_la and not needs_la)
         }
 
+    @staticmethod
+    def _stateFromCached(row: Mapping[str, Any], force: bool) -> Dict[str, Any]:
+        """Build read-only 5-file state dict from a cached HcipWaveCache row."""
+        rd = row.get("readiness") or {}
+        present = dict(rd.get("present") or {})
+        missing = list(rd.get("missing_files") or ())
+        has_la = bool(rd.get("has_layer_a"))
+        has_b1 = bool(rd.get("has_layer_b_summary"))
+        has_det = bool(rd.get("has_target_details"))
+        needs_la = bool(force or not has_la)
+        needs_lb = bool(force or not (has_b1 and has_det))
+        return {
+            "chat": None,
+            "chat_id": str(row["chat_id"]),
+            "title": str(row["title"]),
+            "date_ymd": str(row["date_ymd"]),
+            "turn_count": int(row["turn_count"]),
+            "ana_dir": Path(row["ana_dir"]),
+            "dest_dir": Path(row["dest_dir"]),
+            "folder_rel": str(row["folder_rel"]),
+            "present": present,
+            "missing_files": missing,
+            "five_file_complete": bool(rd.get("five_file_complete")),
+            "transcript_exported": False,
+            "conversation_exported": False,
+            "needs_layer_a": needs_la,
+            "needs_layer_b": needs_lb,
+            "ready_layer_b": bool(needs_lb and has_la and not needs_la),
+        }
+
     @classmethod
     def _assembleReport(
         cls,
@@ -253,7 +288,7 @@ class HcipWaveChainer:
         """Assemble canonical manifest report dictionary across HCIP states."""
         all_waves = [*la_waves, *lb_waves]
         file_counts = {
-            fn: sum(1 for st in states if st["present"][fn])
+            fn: sum(1 for st in states if st["present"].get(fn))
             for fn in StrategyChatExporter.FIVE_FILES
         }
         return {
@@ -261,6 +296,8 @@ class HcipWaveChainer:
             "target_version": ver_int,
             "dry_run": is_dry,
             "scanned_count": filtered["scanned_count"],
+            "cache_hits": int(filtered.get("cache_hits", 0)),
+            "cache_misses": int(filtered.get("cache_misses", 0)),
             "hcip_chat_count": len(states),
             "complete_five_file_count": sum(1 for st in states if st["five_file_complete"]),
             "transcripts_exported": sum(1 for st in states if st["transcript_exported"]),
@@ -310,30 +347,57 @@ class HcipWaveChainer:
         force: bool = False,
         materialize: bool = True,
         dry_run: bool = False,
+        progress: Any = None,
+        load_chats_fn: Optional[Callable[..., Sequence[Any]]] = None,
     ) -> Dict[str, Any]:
-        """Filter clean HCIP chats, export transcripts, and build 5-file waves."""
+        """Filter clean HCIP chats via cache, export transcripts, and build waves."""
         ver_int = (
             max(1, int(version))
             if version is not None
             else ManifestBuilder._detectVer(paths.projects_root, "hcip", fallback=12)
         )
-        filtered = cls.filterHcipChats(
+        scan = HcipWaveCache.scanCatalog(
             paths,
             account=account,
             chat_ids=chat_ids,
             since_ymd=since_ymd,
             until_ymd=until_ymd,
+            version=ver_int,
             include_sprints=include_sprints,
             include_duds=include_duds,
+            progress=progress,
+            load_chats_fn=load_chats_fn,
         )
         out_root = StrategyChatExporter.defaultOutDir(paths).resolve()
-        states = [
-            cls._inspectChatState(
-                chat, v, paths, out_root, ver_int,
-                materialize=materialize, dry_run=dry_run, force=force,
-            )
-            for chat, v in filtered["selected"]
-        ]
+        states: List[Dict[str, Any]] = []
+        if not materialize:
+            states = [cls._stateFromCached(r, force) for r in scan["selected"]]
+        else:
+            sel_ids = [str(r["chat_id"]) for r in scan["selected"]]
+            hydrated: Dict[str, Any] = {}
+            if sel_ids:
+                loaded = (
+                    load_chats_fn(paths, account, sel_ids)
+                    if load_chats_fn is not None
+                    else StrategyChatExporter._loadTargetChats(paths, account, sel_ids, None)[0]
+                )
+                hydrated = {str(c.chat_id).strip().lower(): c for c in loaded}
+            for row in scan["selected"]:
+                chat = hydrated.get(str(row["chat_id"]))
+                if chat is None:
+                    continue
+                v = row.get("verdict") or {}
+                m_info = {
+                    "selected": True,
+                    "reason": str(row.get("match_reason") or "hcip_bucket"),
+                    "match_reasons": list(v.get("hcip_reasons") or ("hcip_bucket",)),
+                }
+                states.append(
+                    cls._inspectChatState(
+                        chat, m_info, paths, out_root, ver_int,
+                        materialize=True, dry_run=dry_run, force=force,
+                    )
+                )
         is_dry = bool(dry_run or not materialize)
         rubrics = HcipRubricPacker.compileRubrics(paths, dry_run=is_dry)
         la_waves: List[Dict[str, Any]] = []
@@ -341,19 +405,17 @@ class HcipWaveChainer:
         if materialize:
             la_sha = hashlib.sha256(str(rubrics["layer_a_bytes"]).encode("utf-8")).hexdigest()[:12]
             lb_sha = hashlib.sha256(str(rubrics["layer_b_bytes"]).encode("utf-8")).hexdigest()[:12]
-            la_entries = HcipWaveEmitter.expandLayerA(states, paths, force=force)
-            lb_entries = HcipWaveEmitter.expandLayerB(states)
             la_waves = HcipWaveEmitter.emitLayerWaves(
-                paths, "layer_a", la_entries, rubric_rel=rubrics["layer_a_rel"],
-                ver_int=ver_int, epoch=1, sha12=la_sha, dry_run=dry_run,
+                paths, "layer_a", HcipWaveEmitter.expandLayerA(states, paths, force=force),
+                rubric_rel=rubrics["layer_a_rel"], ver_int=ver_int, epoch=1, sha12=la_sha, dry_run=dry_run,
             )
             lb_waves = HcipWaveEmitter.emitLayerWaves(
-                paths, "layer_b", lb_entries, rubric_rel=rubrics["layer_b_rel"],
-                ver_int=ver_int, epoch=1, sha12=lb_sha, dry_run=dry_run,
+                paths, "layer_b", HcipWaveEmitter.expandLayerB(states),
+                rubric_rel=rubrics["layer_b_rel"], ver_int=ver_int, epoch=1, sha12=lb_sha, dry_run=dry_run,
             )
         man_p = cls.manifestPath(paths)
         report = cls._assembleReport(
-            ver_int, is_dry, filtered, states, rubrics,
+            ver_int, is_dry, scan, states, rubrics,
             la_waves, lb_waves, paths.lexicalRel(man_p),
         )
         if materialize and not dry_run:
@@ -444,6 +506,7 @@ class HcipWaveChainer:
         chat_scope: Optional[str] = None,
         bridge_url: str = digest.ForensicPacker.DEFAULT_BRIDGE_URL,
         dry_run: bool = False,
+        progress: Any = None,
         urlopen_fn: Optional[Callable[..., Any]] = None,
     ) -> Dict[str, Any]:
         """Build missing transcripts/waves and stage the next pending HCIP wave."""
@@ -459,6 +522,7 @@ class HcipWaveChainer:
             force=force,
             materialize=True,
             dry_run=dry_run,
+            progress=progress,
         )
         waves = list(report["waves"])
         if not waves:
@@ -554,6 +618,13 @@ class HcipWaveChainer:
         do_preflight = bool(getattr(args, "preflight", False))
         as_json = bool(getattr(args, "as_json", False))
         dry_run = bool(getattr(args, "dry_run", False))
+        prog = (
+            None
+            if as_json
+            else takeout.ProgressReporter.forStderr(
+                stage="hcip-waves", enabled=True
+            )
+        )
         common_kw = {
             "account": getattr(args, "account", None),
             "chat_ids": getattr(args, "chat_ids", None),
@@ -563,6 +634,7 @@ class HcipWaveChainer:
             "include_sprints": bool(getattr(args, "include_sprints", False)),
             "include_duds": bool(getattr(args, "include_duds", False)),
             "force": bool(getattr(args, "force", False)),
+            "progress": prog,
         }
         if do_stage:
             res = cls.stageNext(

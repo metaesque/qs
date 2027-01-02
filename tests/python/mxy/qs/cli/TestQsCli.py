@@ -341,6 +341,76 @@ class TestQsCli(unittest.TestCase):
                     f"{resolved} The CLI for Metaxy Quantified Self & Digital Twin.",
                 )
 
+    def test_flow_parity(self) -> None:
+        """Verify qs/bin/mqs and qs/bin/qs.py expose identical QsCli routing."""
+        mqs_mod = self._loadBinModule(
+            "_test_parity_mqs", (PROJECT_ROOT / "bin" / "mqs").resolve()
+        )
+        qs_mod = self._loadBinModule(
+            "_test_parity_qs", (PROJECT_ROOT / "bin" / "qs.py").resolve()
+        )
+        for mod in (mqs_mod, qs_mod):
+            self.assertTrue(callable(getattr(mod, "build_parser", None)))
+            self.assertTrue(callable(getattr(mod, "buildParser", None)))
+            self.assertTrue(callable(getattr(mod, "main", None)))
+            self.assertEqual(
+                mod.buildParser().format_help(),  # type: ignore[attr-defined]
+                cli.QsCli.buildParser().format_help(),
+            )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp).resolve()
+            root = self._makeWorkspace(tmp)
+            root_s = str(root)
+            chrome_dir = (base / "Chrome").resolve()
+            (chrome_dir / "Default").mkdir(parents=True, exist_ok=True)
+            (chrome_dir / "Local State").write_text(
+                json.dumps(
+                    {
+                        "profile": {
+                            "info_cache": {
+                                "Default": {
+                                    "name": "Personal",
+                                    "user_name": "metawade@gmail.com",
+                                }
+                            }
+                        }
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (chrome_dir / "Default" / "Preferences").write_text(
+                json.dumps({"account_info": [{"email": "metawade@gmail.com"}]}),
+                encoding="utf-8",
+            )
+            cfg_p = (base / "accounts.json").resolve()
+            cfg_p.write_text("{}", encoding="utf-8")
+
+            cases = (
+                [
+                    "--projects-root", root_s, "takeout", "accounts",
+                    "--chrome-dir", str(chrome_dir), "--config", str(cfg_p), "--json",
+                ],
+                [
+                    "--projects-root", root_s, "takeout", "request",
+                    "--account", "metawade@gmail.com", "--services", "gmail",
+                    "--chrome-dir", str(chrome_dir), "--config", str(cfg_p), "--json",
+                ],
+                ["takeout", "accounts", "--help"],
+                ["chat", "hcip-waves", "--help"],
+                ["--projects-root", root_s, "migrate-paths", "--dry-run", "--json"],
+                ["--projects-root", root_s, "get", "catalog", "--tier", "A", "--json"],
+            )
+            for argv in cases:
+                out_m, out_q = io.StringIO(), io.StringIO()
+                with contextlib.redirect_stdout(out_m):
+                    rc_m = mqs_mod.main(argv)  # type: ignore[attr-defined]
+                with contextlib.redirect_stdout(out_q):
+                    rc_q = qs_mod.main(argv)  # type: ignore[attr-defined]
+                self.assertEqual(rc_m, 0, argv)
+                self.assertEqual(rc_q, 0, argv)
+                self.assertEqual(out_m.getvalue(), out_q.getvalue(), argv)
+
     def test_flow_export(self) -> None:
         """Verify PEP 549 package export unwraps QsCli cleanly."""
         importlib.import_module("mxy.qs.cli.QsCli")

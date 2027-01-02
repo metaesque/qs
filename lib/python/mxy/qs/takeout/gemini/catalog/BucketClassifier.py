@@ -67,6 +67,72 @@ class BucketClassifier:
         BUCKET_PERSONAL,
         BUCKET_SENSITIVE,
     )
+    CLASSIFIER_VERSION = 2
+    _PACK_MARKER_RE = re.compile(
+        r"#\s*METACLAW\s+(?:MULTI-FILE|DISCOVERY)\s+PACK\b", re.IGNORECASE
+    )
+    _PACK_PAYLOAD_RE = re.compile(
+        r"^(?:#\s*METACLAW\s+(?:MULTI-FILE|DISCOVERY)\s+PACK\b"
+        r"|={24,}\s*$"
+        r"|FILE:\s+\S+"
+        r"|###\s*(?:SPRINT\s+TURN-0\s+DISCOVERY|\[READ\]\s*\+\s*\[PROBE\]"
+        r"|\[READ\]\s+Workspace\s+File|\[PROBE\]\s+Execution"
+        r"|Collaborator\s*&\s*1:1\s+Test\s+Trailer))",
+        re.IGNORECASE,
+    )
+    _DISC_INLINE_RE = re.compile(
+        r"\[(?:READ|PROBE)(?::[^\]]+)?\].*?\[/(?:READ|PROBE)(?::[^\]]+)?\]",
+        re.IGNORECASE,
+    )
+    _DISC_SINGLE_RE = re.compile(
+        r"^\[(?:READ|PROBE)(?::[^\]]+)?\]\s+\S+", re.IGNORECASE
+    )
+    _GENERIC_PACK_ATT_RE = re.compile(
+        r"(?:^discovery_t\d+_|(?:^|[_-])(?:pack|bundle|bundle_all|discovery|manifest)(?:[_-][^/]*)?\.txt$)",
+        re.IGNORECASE,
+    )
+    _PHYSICAL_HCIP_RE = re.compile(
+        r"(?:hays\s+community\s+innovation\s+park|hays\s+ag-energy"
+        r"|southern\s+alberta\s+compute|holst\s+ventures|800\s*vdc"
+        r"|venlo\s+greenhouse|50\s*\u00b0?c\s+waste[-\s]+heat"
+        r"|behind[-\s]+the[-\s]+meter\s+microgrid|brid\s+turnout|feeder\s+421s"
+        r"|se[\s-]30[\s-]13[\s-]14|vera\s+rubin\s+nvl72|ag[-\s]*compute|agrivoltaic)",
+        re.IGNORECASE,
+    )
+    _PROJ_HINT_RULES: Tuple[Tuple[str, re.Pattern[str]], ...] = (
+        (
+            "agent",
+            re.compile(
+                r"\b(?:meta\s*\(\s*agent\s*\)|metaagent|openclaw|agent[-_]s\d+[a-z]?)\b",
+                re.IGNORECASE,
+            ),
+        ),
+        (
+            "chatx",
+            re.compile(
+                r"\b(?:mission\s+control|gemx|chelax|hodo[-_]serve|chatx|mc[-_][a-z0-9][a-z0-9_-]*)\b",
+                re.IGNORECASE,
+            ),
+        ),
+        (
+            "workspace",
+            re.compile(
+                r"\b(?:repo\s+split|monorepo(?:\s+split)?|workspace\s+(?:split|layout|hygiene|sync|audit|router))\b",
+                re.IGNORECASE,
+            ),
+        ),
+    )
+    _SPRINT_STUB_RE = re.compile(
+        r"(?:authoritative\s+sprint_id\s*:|###\s*AUTO-SPRINT\s+BATCH\b"
+        r"|###\s*SPRINT\s+TURN-0\s+DISCOVERY\b"
+        r"|^\s*#\s*Sprint\s+[A-Za-z0-9][A-Za-z0-9_.-]{1,20}\s*:"
+        r"|\bTurn-1\s+Recon\b|\bexecute\s+a\s+YOLO\s+(?:\w+\s+)?sprint\b"
+        r"|\bstart_sprint_discovery\b)",
+        re.IGNORECASE | re.MULTILINE,
+    )
+    _STUB_RESP_RE = re.compile(
+        r"^\s*\[(?:READ|PROBE|SPRINT)\]\s*$", re.IGNORECASE | re.MULTILINE
+    )
 
     @classmethod
     def stripBoilerplate(cls, prompt_md: str) -> str:
@@ -75,7 +141,9 @@ class BucketClassifier:
         in_fence = in_disc = False
         for raw_ln in (prompt_md or "").splitlines():
             s = raw_ln.strip()
-            if not in_fence and _PACK_START_RE.match(s):
+            if cls._PACK_MARKER_RE.search(s):
+                break
+            if not in_fence and cls._PACK_PAYLOAD_RE.match(s):
                 break
             if _FENCE_RE.match(s):
                 in_fence = not in_fence
@@ -89,10 +157,96 @@ class BucketClassifier:
                 if _DISC_CLOSE_RE.match(s):
                     in_disc = False
                 continue
-            if not s or _SKIP_PROMPT_LINE_RE.match(s):
+            s = cls._DISC_INLINE_RE.sub("", s).strip()
+            if not s or cls._DISC_SINGLE_RE.match(s) or _SKIP_PROMPT_LINE_RE.match(s):
                 continue
             kept.append(s)
         return "\n".join(kept)
+
+    @classmethod
+    def _detectProjectHint(cls, text: str) -> Optional[str]:
+        """Match Meta(Agent), Mission Control, or Repo Split project hints."""
+        if not text:
+            return None
+        for proj, pat in cls._PROJ_HINT_RULES:
+            if pat.search(text):
+                return proj
+        return None
+
+    @classmethod
+    def _isHcipAttachment(cls, raw_name: str) -> bool:
+        """Return True for dedicated HCIP attachments excluding generic packs."""
+        clean_att = _SIZE_SUFFIX_RE.sub("", str(raw_name or "").strip()).lower()
+        leaf = clean_att.rsplit("/", 1)[-1]
+        if not leaf or cls._GENERIC_PACK_ATT_RE.search(leaf):
+            return False
+        return (
+            leaf.startswith("hcip")
+            or "/hcip/" in clean_att
+            or "/hcip_sim/" in clean_att
+        )
+
+    @classmethod
+    def isSprintStub(cls, chat: Any) -> bool:
+        """Return True for <=1-turn automated sprint or discovery stubs."""
+        turns = list(getattr(chat, "turns", None) or ())
+        if len(turns) > 1:
+            return False
+        sp_id = str(getattr(chat, "sprint_id", "") or "").strip()
+        if not turns:
+            return bool(sp_id)
+        if sp_id:
+            return True
+        title = str(chat.title() or "")
+        t0 = turns[0]
+        p_raw = str(getattr(t0.prompt, "markdown", "") or "")
+        r_raw = str(getattr(t0.response, "markdown", "") or "")
+        if cls._SPRINT_STUB_RE.search(title) or cls._SPRINT_STUB_RE.search(p_raw):
+            return True
+        if cls._STUB_RESP_RE.search(r_raw):
+            return True
+        if cls._PACK_MARKER_RE.search(p_raw) and len(cls.stripBoilerplate(p_raw)) < 120:
+            return True
+        return False
+
+    @classmethod
+    def _scanTurns(
+        cls, chat: Any, proj_explicit: Optional[str], proj_soft: Optional[str],
+        proj_reasons: List[str],
+    ) -> Dict[str, Any]:
+        """Scan chat turns for emitted files, attachments, and stripped prose."""
+        saw_file = saw_att = saw_dom = saw_phys = saw_ws = False
+        for turn in getattr(chat, "turns", None) or ():
+            for ef in getattr(turn.response, "emitted_files", None) or ():
+                s_ef = str(ef or "").strip().lstrip("./")
+                if s_ef.startswith(("hcip/", "hcip_sim/")):
+                    saw_file = True
+                else:
+                    m_ef = _PROJECT_PATH_RE.match(s_ef)
+                    if m_ef and proj_explicit is None:
+                        proj_explicit = m_ef.group(1).lower()
+                        proj_reasons.append(f"emitted_project:{proj_explicit}")
+            for att_name in turn.prompt.attachmentNames():
+                if cls._isHcipAttachment(att_name):
+                    saw_att = True
+            clean_p = cls.stripBoilerplate(turn.prompt.markdown or "")
+            if not saw_dom and _STRONG_HCIP_RE.search(clean_p):
+                saw_dom = True
+            if not saw_phys and cls._PHYSICAL_HCIP_RE.search(clean_p):
+                saw_phys = True
+            if proj_soft is None:
+                m_mod = _MXY_MOD_RE.search(clean_p)
+                hint = m_mod.group(1).lower() if m_mod else cls._detectProjectHint(clean_p)
+                if hint:
+                    proj_soft = hint
+                    proj_reasons.append(f"prompt_project:{hint}")
+            if not saw_ws and _WORKSPACE_HINT_RE.search(clean_p):
+                saw_ws = True
+        return {
+            "proj_explicit": proj_explicit, "proj_soft": proj_soft,
+            "saw_file": saw_file, "saw_att": saw_att, "saw_dom": saw_dom,
+            "saw_phys": saw_phys, "saw_ws": saw_ws,
+        }
 
     @staticmethod
     def _privacyVerdict(chat: Any, paths: Optional[Any]) -> Dict[str, Any]:
@@ -154,6 +308,7 @@ class BucketClassifier:
         title_str = str(chat.title() or "").strip()
         hcip_explicit: List[str] = []
         hcip_domain: List[str] = []
+        hcip_physical: List[str] = []
         proj_explicit: Optional[str] = None
         proj_soft: Optional[str] = None
         proj_reasons: List[str] = []
@@ -167,6 +322,11 @@ class BucketClassifier:
         if m_pre:
             proj_explicit = m_pre.group(1).lower()
             proj_reasons.append(f"title_project:{proj_explicit}")
+        elif not hcip_explicit:
+            t_hint = cls._detectProjectHint(title_str)
+            if t_hint:
+                proj_explicit = t_hint
+                proj_reasons.append(f"title_hint:{t_hint}")
 
         side_hits, side_proj = cls._readSidecarTags(paths, chat.chat_id)
         hcip_explicit.extend(side_hits)
@@ -179,51 +339,32 @@ class BucketClassifier:
             hcip_explicit.append("hcip_sprint_id")
         elif sp_id:
             m_sp = _SPRINT_PROJ_RE.match(sp_id)
-            if m_sp and proj_soft is None:
-                proj_soft = m_sp.group(1).lower()
-                proj_reasons.append(f"sprint_project:{proj_soft}")
+            sp_hint = m_sp.group(1).lower() if m_sp else cls._detectProjectHint(sp_id)
+            if sp_hint and proj_soft is None:
+                proj_soft = sp_hint
+                proj_reasons.append(f"sprint_project:{sp_hint}")
 
-        saw_hcip_file = saw_hcip_att = saw_prompt_dom = saw_ws = False
-        for turn in getattr(chat, "turns", None) or ():
-            for ef in getattr(turn.response, "emitted_files", None) or ():
-                s_ef = str(ef or "").strip().lstrip("./")
-                if s_ef.startswith(("hcip/", "hcip_sim/")):
-                    saw_hcip_file = True
-                else:
-                    m_ef = _PROJECT_PATH_RE.match(s_ef)
-                    if m_ef and proj_explicit is None:
-                        proj_explicit = m_ef.group(1).lower()
-                        proj_reasons.append(f"emitted_project:{proj_explicit}")
-            for att_name in turn.prompt.attachmentNames():
-                clean_att = _SIZE_SUFFIX_RE.sub("", str(att_name or "").strip()).lower()
-                leaf = clean_att.rsplit("/", 1)[-1]
-                if leaf.startswith("hcip") or "/hcip/" in clean_att or "/hcip_sim/" in clean_att:
-                    saw_hcip_att = True
-            clean_p = cls.stripBoilerplate(turn.prompt.markdown or "")
-            if not saw_prompt_dom and _STRONG_HCIP_RE.search(clean_p):
-                saw_prompt_dom = True
-            if proj_soft is None:
-                m_mod = _MXY_MOD_RE.search(clean_p)
-                if m_mod:
-                    proj_soft = m_mod.group(1).lower()
-                    proj_reasons.append(f"module_ref:{proj_soft}")
-            if not saw_ws and _WORKSPACE_HINT_RE.search(clean_p):
-                saw_ws = True
-
-        if saw_hcip_file:
+        turn_sig = cls._scanTurns(chat, proj_explicit, proj_soft, proj_reasons)
+        proj_explicit = turn_sig["proj_explicit"]
+        proj_soft = turn_sig["proj_soft"]
+        saw_ws = bool(turn_sig["saw_ws"] or _WORKSPACE_HINT_RE.search(title_str))
+        if turn_sig["saw_file"]:
             hcip_explicit.append("hcip_emitted_file")
-        if saw_hcip_att:
+        if turn_sig["saw_att"]:
             hcip_explicit.append("hcip_attachment")
         if _STRONG_HCIP_RE.search(title_str):
             hcip_domain.append("title_domain")
-        if saw_prompt_dom:
+        if cls._PHYSICAL_HCIP_RE.search(title_str):
+            hcip_physical.append("title_physical")
+        if turn_sig["saw_dom"]:
             hcip_domain.append("prompt_domain")
-        if not saw_ws and _WORKSPACE_HINT_RE.search(title_str):
-            saw_ws = True
+        if turn_sig["saw_phys"]:
+            hcip_physical.append("prompt_physical")
 
         return {
             "hcip_explicit": list(dict.fromkeys(hcip_explicit)),
             "hcip_domain": list(dict.fromkeys(hcip_domain)),
+            "hcip_physical": list(dict.fromkeys(hcip_physical)),
             "proj_explicit": proj_explicit,
             "proj_soft": proj_soft,
             "proj_reasons": list(dict.fromkeys(proj_reasons)),
@@ -239,39 +380,36 @@ class BucketClassifier:
         sig = cls._collectSignals(chat, paths)
         hcip_all = list(dict.fromkeys([*sig["hcip_explicit"], *sig["hcip_domain"]]))
         other_code = bool(sig["proj_explicit"]) and not bool(sig["hcip_explicit"])
+        has_metaxy = bool(sig["proj_soft"] or sig["saw_workspace"])
 
         if sig["hcip_explicit"]:
-            topic_bucket = cls.BUCKET_HCIP
-            topic_primary = cls.BUCKET_HCIP
-            project = ""
-            topic_reasons = hcip_all
+            topic_bucket = topic_primary = cls.BUCKET_HCIP
+            project, topic_reasons = "", hcip_all
         elif other_code:
             project = str(sig["proj_explicit"])
             topic_bucket = f"{cls.BUCKET_METAXY}:{project}"
             topic_primary = cls.BUCKET_METAXY
             topic_reasons = list(sig["proj_reasons"])
-        elif sig["hcip_domain"]:
-            topic_bucket = cls.BUCKET_HCIP
-            topic_primary = cls.BUCKET_HCIP
-            project = ""
-            topic_reasons = hcip_all
-        elif sig["proj_soft"] or sig["saw_workspace"]:
+        elif sig["hcip_physical"]:
+            topic_bucket = topic_primary = cls.BUCKET_HCIP
+            project, topic_reasons = "", hcip_all
+        elif has_metaxy:
             project = str(sig["proj_soft"] or "workspace")
             topic_bucket = f"{cls.BUCKET_METAXY}:{project}"
             topic_primary = cls.BUCKET_METAXY
             topic_reasons = list(sig["proj_reasons"]) or ["workspace_signal"]
+        elif sig["hcip_domain"]:
+            topic_bucket = topic_primary = cls.BUCKET_HCIP
+            project, topic_reasons = "", hcip_all
         else:
             project = ""
-            topic_bucket = cls.BUCKET_PERSONAL
-            topic_primary = cls.BUCKET_PERSONAL
+            topic_bucket = topic_primary = cls.BUCKET_PERSONAL
             topic_reasons = ["default_personal"]
 
         is_sens = pv["tier"] == privacy.SensitivityClassifier.TIER_SENSITIVE
         bucket = cls.BUCKET_SENSITIVE if is_sens else topic_bucket
         primary = cls.BUCKET_SENSITIVE if is_sens else topic_primary
-        reasons = (
-            list(pv.get("reasons") or ["sensitive_floor"]) if is_sens else topic_reasons
-        )
+        reasons = list(pv.get("reasons") or ["sensitive_floor"]) if is_sens else topic_reasons
         return {
             "chat_id": str(chat.chat_id),
             "account": str(getattr(chat, "account", "") or ""),
@@ -282,6 +420,7 @@ class BucketClassifier:
             "topic_bucket": topic_bucket,
             "project": project,
             "is_sensitive": is_sens,
+            "is_sprint_stub": cls.isSprintStub(chat),
             "privacy_tier": str(pv["tier"]),
             "privacy_facets": list(pv.get("facets") or ()),
             "hcip_reasons": hcip_all,

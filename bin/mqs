@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Zero-CWD dnd-style mqs CLI and interactive shell entrypoint for mxy.qs."""
+"""Zero-CWD canonical mqs CLI and interactive shell entrypoint for mxy.qs."""
 
+import argparse
 from pathlib import Path
 import sys
 from typing import Optional, Sequence
@@ -18,9 +19,17 @@ for _cand in (
 from mxy.qs import cli  # noqa: E402  # QsCli
 
 
+def build_parser() -> argparse.ArgumentParser:
+    """Build clean 7-command noun/verb CLI parser via QsCli."""
+    return cli.QsCli.buildParser()
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    """Execute mqs CLI or interactive shell with resolved executable path."""
+    """Execute mqs CLI or interactive shell via QsCli with resolved exec_path."""
     return cli.QsCli.main(argv, exec_path=str(EXEC_PATH))
+
+
+buildParser = build_parser
 
 
 if __name__ == "__main__":

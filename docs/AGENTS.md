@@ -23,12 +23,13 @@ Agents modifying qs MUST enforce these project-specific invariants:
   MyActivityStream, ProductSubdirScanner, SidecarArchiver, Tier1Store,
   TimelineStore), and the six 5-to-12-file takeout/gemini/ subpackages (model,
   store including MirrorMerger, catalog including BucketClassifier, digest,
-  corpus including HcipRubricPacker, HcipWaveChainer, and HcipWaveEmitter, and
-  quota) with PackageExports leaf __init__.py loaders only, mirrored 1:1 by
-  Test*.py suites under qs/tests/python/mxy/qs/. Never add __init__.py to lib/,
-  lib/python/, wmc/, tests/, tests/python/, or tests/python/mxy/.
+  corpus including HcipRubricPacker, HcipWaveCache, HcipWaveChainer, and
+  HcipWaveEmitter, and quota) with PackageExports leaf __init__.py loaders
+  only, mirrored 1:1 by Test*.py suites under qs/tests/python/mxy/qs/. Never
+  add __init__.py to lib/, lib/python/, wmc/, tests/, tests/python/, or
+  tests/python/mxy/.
 - **dnd-Style 7-Category CLI, Interactive REPL, & Dynamic Discovery:** Route
-  CLI commands through mxy.qs.cli.QsCli (qs/bin/mqs and qs/bin/qs.py) across
+  both qs/bin/mqs and qs/bin/qs.py identically through mxy.qs.cli.QsCli across
   the 7 categorized noun/verb families (get|gt, stream|st, daily|dl, chat|ch,
   memory|mm, quota|qt, maint|mt) plus shell|sh (mxy.qs.cli.ShellRepl) while
   preserving takeout {accounts,request,get} routing via TakeoutCmd and hidden
@@ -43,13 +44,18 @@ Agents modifying qs MUST enforce these project-specific invariants:
   $METAXY_ROOT/local/config/accounts.json), and validate 60-service Takeout
   requests, launch authenticated --profile-directory windows, or drive CDP/DOM
   checkboxes with JS and bookmarklet fallbacks via TakeoutRequestPlanner.
-- **HCIP 5-File Chat Synthesis & Sensitivity Quarantine:** Filter classified
-  hcip chats and chain non-truncated Layer-A and Layer-B 5-file synthesis waves
-  via mqs chat hcip-waves (HcipWaveChainer, HcipWaveEmitter, and
-  HcipRubricPacker), strictly excluding [X] and /x SENSITIVE-tainted chats,
-  compiling full synthesis schema rubrics, exporting missing transcript.md and
-  conversation.md files, and syncing {transcript,analysis,summary,details,
-  conversation}.md across qs/data/analysis/ and qs/data/hcip_chats/.
+- **HCIP 5-File Synthesis, Wave Cache, & High-Precision Filter:** Filter
+  classified hcip chats and chain non-truncated Layer-A and Layer-B 5-file
+  synthesis waves via mqs chat hcip-waves (HcipWaveCache, HcipWaveChainer,
+  HcipWaveEmitter, and HcipRubricPacker). Persist classification and 5-file
+  readiness metadata in gitignored qs/data/bundles/hcip_chat_waves_cache.json
+  keyed by chat_id, turn_count, mtime, updated_at, and 5-file stat signatures
+  for sub-second warm --status runs, emit live ProgressReporter lines to stderr
+  on cold/incremental scans, strip pack and [READ]/[PROBE] boilerplate before
+  topic scoring, exclude [X] and /x SENSITIVE chats plus <=1-turn automated
+  sprint/discovery stubs unless --include-sprints is passed, and sync
+  {transcript,analysis,summary,details,conversation}.md across
+  qs/data/analysis/ and qs/data/hcip_chats/.
 - **Non-Destructive Privacy Overlay & Daily HTML Timelines:** Never mutate
   verbatim Tier-1 or Tier-2 records for privacy filtering. Classify events at
   read time via mxy.qs.privacy.SensitivityClassifier (PUBLIC < PERSONAL <
@@ -95,8 +101,8 @@ Agents modifying qs MUST enforce these project-specific invariants:
   docs under qs/docs/. Keep personal Takeout exports, qs/data/raw/, CAS
   symlinks, qs/data/stream_cas/, qs/data/stream/, generated HTML timelines
   under qs/data/daily/, normalized HCIP 5-file folders under
-  qs/data/hcip_chats/, mirrors, provenance ledgers, memory stores, CLI wave and
-  rubric bundles under qs/data/bundles/, and staged portal artifacts gitignored
-  under qs/data/, and keep personal privacy rules and account slot overrides
-  outside Git at ~/.config/wmc/qs/privacy.json and
+  qs/data/hcip_chats/, mirrors, provenance ledgers, memory stores, CLI wave,
+  cache, and rubric bundles under qs/data/bundles/, and staged portal artifacts
+  gitignored under qs/data/, and keep personal privacy rules and account slot
+  overrides outside Git at ~/.config/wmc/qs/privacy.json and
   $METAXY_ROOT/local/config/accounts.json.

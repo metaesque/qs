@@ -1,17 +1,17 @@
 # WORKSPACE INVENTORY: projects
-Scope: qs | Listed Files: 524 (6.88M) | Collapsed Cache Dirs: 10 (63725 files)
+Scope: qs | Listed Files: 526 (6.94M) | Collapsed Cache Dirs: 10 (63795 files)
 
 ## qs (6 files, 32.2K)
-- .gitignore | 2.0K 89L
+- .gitignore | 2.0K 90L
 - LICENSE | 10.5K 190L
 - Makefile | 19.0K 373L
 - project.json | 133B 9L | json:dict(name,port,style)
 - README.md | 520B 21L
 - requirements.txt | 93B 2L
 
-## qs/bin (10 files, 8.2K)
-- mqs | 771B bin
-- qs.py | 955B 36L | cli; fn:build_parser,main
+## qs/bin (10 files, 8.4K)
+- mqs | 968B bin
+- qs.py | 966B 36L | cli; fn:build_parser,main
 - qs_chrome.py | 795B 27L | cli; fn:main
 - qs_diary.py | 789B 28L | cli; fn:main
 - qs_food.py | 645B 25L | cli; fn:main
@@ -26,24 +26,24 @@ Scope: qs | Listed Files: 524 (6.88M) | Collapsed Cache Dirs: 10 (63725 files)
 - quota_calibration.json | 30.8K 1003L | json:dict(schema_version,generated_at,accounts,+15)
 - [cache/archive] account/ | 463 files, 433.12M (collapsed)
 - [cache/archive] analysis/ | 1232 files, 122.69M (collapsed)
-- [cache/archive] bundles/ | 2054 files, 264.98M (collapsed)
+- [cache/archive] bundles/ | 2057 files, 265.13M (collapsed)
 - [cache/archive] hcip_chats/ | 381 files, 66.40M (collapsed)
 - [cache/archive] memory/ | 28 files, 41.2K (collapsed)
 - [cache/archive] portal_bundle/ | 23 files, 32.7K (collapsed)
 - [cache/archive] raw/ | 1 files, 664B (collapsed)
 - [cache/archive] sprints/ | 1 files, 516B (collapsed)
-- [cache/archive] stream/ | 58957 files, 4318.46M (collapsed)
+- [cache/archive] stream/ | 59024 files, 4320.74M (collapsed)
 - [cache/archive] stream_cas/ | 585 files, 1415.63M (collapsed)
 
-## qs/docs (12 files, 629.3K)
-- AGENTS.md | 7.0K 102L
+## qs/docs (12 files, 631.9K)
+- AGENTS.md | 7.3K 108L
 - CHANGELOG.md | 51.1K 820L
 - CHROME.md | 7.8K 151L
 - CLI.md | 13.7K 171L
 - DECISIONS.md | 45.1K 837L
 - DESIGN.md | 53.8K 851L
 - IMPLEMENTATION.md | 5.7K 106L
-- INTERFACE.md | 390.3K 3091L
+- INTERFACE.md | 392.6K 3108L
 - ROADMAP.md | 2.1K 37L
 - STREAMS.md | 38.0K 675L
 - TKO_CHROME.md | 6.1K 117L
@@ -65,13 +65,13 @@ Scope: qs | Listed Files: 524 (6.88M) | Collapsed Cache Dirs: 10 (63725 files)
 - Stream.py | 8.1K 207L | ✓test; cls:Stream(13m:validateTier,streamName,resolveAccount,resolveScope,streamDir,rawHostDir,interDir,dayLedger,+5)
 - WorkspacePaths.py | 147B 7L | ✓test
 
-## qs/lib/python/mxy/qs/cli (10 files, 136.6K)
+## qs/lib/python/mxy/qs/cli (10 files, 136.7K)
 - __init__.py | 2.7K 77L | cls:_ExportModule(0m)
-- ChatCmd.py | 26.3K 597L | ✓test; cls:_ExplicitLimitAction(0m),_AliasSubparsers(1m),+1
+- ChatCmd.py | 26.3K 599L | ✓test; cls:_ExplicitLimitAction(0m),_AliasSubparsers(1m),+1
 - HelpFormatter.py | 11.5K 278L | ✓test; cls:HelpFormatter(8m:categories,resolveCat,resolveVerb,defaultExecPath,renderHelpsh,renderCatHelp,inspectHelp,expandArgv)
 - MaintCmd.py | 15.4K 363L | ✓test; cls:_VerbosityAction(0m),MaintCmd(6m:configMaint,configGet,runMigratePaths,runSprintPack,runMaint,runGet)
 - MemoryQuotaCmd.py | 7.1K 161L | ✓test; cls:_AliasSubparsers(1m),MemoryQuotaCmd(4m:configMemory,configQuota,runMemory,runQuota)
-- QsCli.py | 22.5K 531L | ✓test; cls:QsCli(6m:buildParser,buildLegacyParser,normalizeArgv,runClean,runLegacy,main)
+- QsCli.py | 22.5K 526L | ✓test; cls:QsCli(6m:buildParser,buildLegacyParser,normalizeArgv,runClean,runLegacy,main)
 - ShellRepl.py | 3.4K 94L | ✓test; cls:ShellRepl(3m:parseLine,executeLine,run)
 - StreamCmd.py | 26.3K 684L | ✓test; cls:StreamCmd(9m:configureParser,buildStreams,collectStats,searchStreams,listStreams,formatBuild,formatStats,formatSearch,+1)
 - StreamRegistry.py | 10.9K 279L | ✓test; cls:StreamRegistry(9m:discover,errors,listStreams,get,require,hostCliMap,allCliMap,instantiate,+1)
@@ -251,10 +251,10 @@ Scope: qs | Listed Files: 524 (6.88M) | Collapsed Cache Dirs: 10 (63725 files)
 - GeminiChatMirrorStore.py | 280B 7L | ✓test; cls:GeminiChatMirrorStore(0m)
 - Prompt.py | 252B 7L | ✓test
 
-## qs/lib/python/mxy/qs/takeout/gemini/catalog (12 files, 234.0K)
+## qs/lib/python/mxy/qs/takeout/gemini/catalog (12 files, 239.6K)
 - __init__.py | 843B 26L
 - ArchetypeClassifier.py | 8.9K 230L | ✓test; cls:ArchetypeClassifier(3m:classifyChat,classifyArchetype,summarizeCatalog)
-- BucketClassifier.py | 16.6K 411L | ✓test; cls:BucketClassifier(7m:stripBoilerplate,classifyChat,classifyBucket,classifyCatalog,formatReport,configureParser,runCli)
+- BucketClassifier.py | 22.2K 550L | ✓test; cls:BucketClassifier(8m:stripBoilerplate,isSprintStub,classifyChat,classifyBucket,classifyCatalog,formatReport,configureParser,runCli)
 - ChatCatalog.py | 30.5K 647L | ✓test; cls:ChatCatalog(9m:discoverAccounts,normSelector,resolveChat,canonicalDigestRel,listChats,loadSprintIndex,formatListTable,bundleChats,+1)
 - ChatSearcher.py | 25.8K 583L | ✓test; cls:ChatSearcher(10m:compileQuery,matchesHeader,matchesChat,extractSnippet,scanTranscriptFile,scanChatFallback,scanSidecars,search,+2)
 - ChatSelector.py | 15.5K 392L | ✓test; cls:ChatSelector(9m:discoverAccounts,normSelector,extractScopeId,parseSelectors,headerRankKey,groupHeaders,loadSprintMap,resolveChat,+1)
@@ -265,11 +265,12 @@ Scope: qs | Listed Files: 524 (6.88M) | Collapsed Cache Dirs: 10 (63725 files)
 - TitleAuditor.py | 30.1K 653L | ✓test; cls:TitleAuditor(9m:loadSprintLedgers,readSummarySignals,inferScopeSprint,buildCompactTitle,auditChat,auditCatalog,formatReport,configureParser,+1)
 - TitleNormalizer.py | 9.0K 224L | ✓test; cls:TitleNormalizer(7m:isCanonicalScope,normScope,mapSprintPrefix,extractSprint,splitSeries,formatDateLabel,fitTitle)
 
-## qs/lib/python/mxy/qs/takeout/gemini/corpus (11 files, 233.7K)
-- __init__.py | 310B 11L
+## qs/lib/python/mxy/qs/takeout/gemini/corpus (12 files, 260.8K)
+- __init__.py | 336B 11L
 - EpochArchiver.py | 23.5K 559L | ✓test; cls:EpochArchiver(16m:normEpoch,normReanalyzeMin,promptSha12,promptSha12File,parseSummaryEpoch,parseDetailsEpoch,formatEpochLines,formatEpochPrompt,+8)
 - HcipRubricPacker.py | 14.7K 384L | ✓test; cls:HcipRubricPacker(8m:rubricPaths,buildRubricText,compileRubrics,cleanPromptMd,cleanResponseMd,renderConversation,ensureConversation,syncFiveFiles)
-- HcipWaveChainer.py | 25.5K 599L | ✓test; cls:HcipWaveChainer(10m:manifestPath,statePath,isTainted,filterHcipChats,buildWaves,stageNext,formatStatus,formatPreflight,+2)
+- HcipWaveCache.py | 24.0K 619L | ✓test; cls:HcipWaveCache(9m:cachePath,envFingerprint,loadCache,saveCache,chatSourceKey,filesSignature,inspectFiles,classifyChat,+1)
+- HcipWaveChainer.py | 28.6K 671L | ✓test; cls:HcipWaveChainer(10m:manifestPath,statePath,isTainted,filterHcipChats,buildWaves,stageNext,formatStatus,formatPreflight,+2)
 - HcipWaveEmitter.py | 18.3K 394L | ✓test; cls:HcipWaveEmitter(7m:expandLayerA,expandLayerB,buildBatchSpec,resolveCtxFiles,emitLayerWaves,formatStatus,formatPreflight)
 - LegacyMigrator.py | 15.8K 416L | ✓test; cls:LegacyMigrator(12m:parseLayerA,parseLayerB,isLegacyText,isLegacySummary,nextFreeDest,formatRelPair,promoteSummary,promoteTree,+4)
 - ManifestBuilder.py | 33.1K 626L | ✓test; cls:ManifestBuilder(8m:normWaveMode,loadTemplate,renderTemplate,resolveHcipFiles,classifySizing,buildChatManifest,buildAudioxQueue,renderFamilyDigest)
@@ -391,12 +392,12 @@ Scope: qs | Listed Files: 524 (6.88M) | Collapsed Cache Dirs: 10 (63725 files)
 - TestStream.py | 8.4K 203L | cli; cls:_CamelStream(3m),_LegacySnakeStream(3m),+3
 - TestWorkspacePaths.py | 5.7K 148L | cli; cls:TestWorkspacePaths(4m)
 
-## qs/tests/python/mxy/qs/cli (9 files, 95.7K)
+## qs/tests/python/mxy/qs/cli (9 files, 98.9K)
 - TestChatCmd.py | 19.7K 437L | cli; cls:TestChatCmd(14m)
 - TestHelpFormatter.py | 7.0K 168L | cli; cls:TestHelpFormatter(9m)
 - TestMaintCmd.py | 10.1K 245L | cli; cls:TestMaintCmd(9m)
 - TestMemoryQuotaCmd.py | 5.5K 137L | cli; cls:TestMemoryQuotaCmd(6m)
-- TestQsCli.py | 14.6K 351L | cli; cls:TestQsCli(10m)
+- TestQsCli.py | 17.8K 421L | cli; cls:TestQsCli(11m)
 - TestShellRepl.py | 5.5K 147L | cli; cls:_TtyInput(2m),TestShellRepl(7m)
 - TestStreamCmd.py | 11.8K 288L | cli; cls:TestStreamCmd(11m)
 - TestStreamRegistry.py | 9.5K 218L | cli; cls:TestStreamRegistry(10m)
@@ -559,9 +560,9 @@ Scope: qs | Listed Files: 524 (6.88M) | Collapsed Cache Dirs: 10 (63725 files)
 - TestGeminiChatMirrorStore.py | 24.4K 544L | cli; cls:TestGeminiChatMirrorStore(13m)
 - TestPrompt.py | 4.5K 119L | cli; cls:TestPrompt(5m)
 
-## qs/tests/python/mxy/qs/takeout/gemini/catalog (11 files, 120.8K)
+## qs/tests/python/mxy/qs/takeout/gemini/catalog (11 files, 124.9K)
 - TestArchetypeClassifier.py | 6.3K 159L | cli; cls:TestArchetypeClassifier(2m)
-- TestBucketClassifier.py | 9.6K 260L | cli; cls:TestBucketClassifier(7m)
+- TestBucketClassifier.py | 13.7K 363L | cli; cls:TestBucketClassifier(10m)
 - TestChatCatalog.py | 12.7K 291L | cli; cls:TestChatCatalog(7m)
 - TestChatSearcher.py | 11.1K 255L | cli; cls:TestChatSearcher(4m)
 - TestChatSelector.py | 8.9K 214L | cli; cls:TestChatSelector(4m)
@@ -572,10 +573,11 @@ Scope: qs | Listed Files: 524 (6.88M) | Collapsed Cache Dirs: 10 (63725 files)
 - TestTitleAuditor.py | 15.3K 344L | cli; cls:TestTitleAuditor(6m)
 - TestTitleNormalizer.py | 6.7K 181L | cli; cls:TestTitleNormalizer(5m)
 
-## qs/tests/python/mxy/qs/takeout/gemini/corpus (10 files, 134.9K)
+## qs/tests/python/mxy/qs/takeout/gemini/corpus (11 files, 148.1K)
 - TestEpochArchiver.py | 11.6K 247L | cli; cls:TestEpochArchiver(8m)
 - TestHcipRubricPacker.py | 10.1K 235L | cli; cls:TestHcipRubricPacker(9m)
-- TestHcipWaveChainer.py | 14.3K 319L | cli; cls:_FakeHttpResp(1m),TestHcipWaveChainer(7m)
+- TestHcipWaveCache.py | 9.7K 232L | cli; cls:TestHcipWaveCache(7m)
+- TestHcipWaveChainer.py | 17.8K 393L | cli; cls:_FakeHttpResp(1m),TestHcipWaveChainer(9m)
 - TestHcipWaveEmitter.py | 9.2K 227L | cli; cls:TestHcipWaveEmitter(8m)
 - TestLegacyMigrator.py | 8.5K 183L | cli; cls:TestLegacyMigrator(6m)
 - TestManifestBuilder.py | 14.0K 355L | cli; cls:TestManifestBuilder(9m)

@@ -27,7 +27,7 @@ from mxy.qs.takeout.gemini import catalog, model, store  # noqa: E402  # BucketC
 
 
 class TestBucketClassifier(unittest.TestCase):
-    """Verify 4-bucket chat classification, taint floors, and CLI reporting."""
+    """Verify 4-bucket chat classification, boilerplate stripping, and stubs."""
 
     @staticmethod
     def _makePaths(tmp: str) -> qs.Paths:
@@ -47,24 +47,40 @@ class TestBucketClassifier(unittest.TestCase):
         account: str = "wade@holst.ca",
         sprint_id: Optional[str] = None,
         atts: Optional[Sequence[Any]] = None,
+        extra_turns: Optional[Sequence[tuple[str, str]]] = None,
     ) -> Any:
-        """Construct a deterministic 1-turn Chat fixture."""
-        turn = model.Turn(
-            chat_id=cid,
-            timestamp_iso="2026-12-20T12:00:00Z",
-            timestamp_utc="2026-12-20T12:00:00Z",
-            timestamp_epoch=1797768000.0,
-            date_ymd="2026-12-20",
-            prompt=model.Prompt(p_md, attachments=atts),
-            response=model.Response(r_md),
-            turn_index=1,
-        )
+        """Construct a deterministic 1- or multi-turn Chat fixture."""
+        turns = [
+            model.Turn(
+                chat_id=cid,
+                timestamp_iso="2026-12-20T12:00:00Z",
+                timestamp_utc="2026-12-20T12:00:00Z",
+                timestamp_epoch=1797768000.0,
+                date_ymd="2026-12-20",
+                prompt=model.Prompt(p_md, attachments=atts),
+                response=model.Response(r_md),
+                turn_index=1,
+            )
+        ]
+        for idx, (ep, er) in enumerate(extra_turns or (), start=2):
+            turns.append(
+                model.Turn(
+                    chat_id=cid,
+                    timestamp_iso=f"2026-12-20T12:{idx:02d}:00Z",
+                    timestamp_utc=f"2026-12-20T12:{idx:02d}:00Z",
+                    timestamp_epoch=1797768000.0 + idx * 60,
+                    date_ymd="2026-12-20",
+                    prompt=model.Prompt(ep),
+                    response=model.Response(er),
+                    turn_index=idx,
+                )
+            )
         return model.Chat(
             chat_id=cid,
             account=account,
             title=title,
             sprint_id=sprint_id,
-            turns=[turn],
+            turns=turns,
         )
 
     def test_stripBoilerplate(self) -> None:
@@ -74,11 +90,35 @@ class TestBucketClassifier(unittest.TestCase):
             "Plan a weekend hike.\n"
             f"{f3}text\nhcip 800 VDC\n{f3}\n"
             "[READ]\nhcip/docs/AGENTS.md\n[/READ]\n"
+            "[PROBE] cmd: rg hcip\n"
+            "Inline [READ] hcip/Makefile [/READ] note.\n"
             "# METACLAW MULTI-FILE PACK\n"
             "hcip_sim microgrid\n"
         )
         cleaned = catalog.BucketClassifier.stripBoilerplate(raw)
-        self.assertEqual(cleaned, "Plan a weekend hike.")
+        self.assertEqual(cleaned, "Plan a weekend hike.\nInline  note.")
+
+    def test_stripBoilerplate_discovery(self) -> None:
+        """Strip METACLAW DISCOVERY PACK and Turn-0 discovery result headers."""
+        raw_disc = (
+            "Audit logging format.\n"
+            "# METACLAW DISCOVERY PACK\n"
+            "FILE: hcip/docs/AGENTS.md\n"
+            "800 VDC Venlo greenhouse\n"
+        )
+        self.assertEqual(
+            catalog.BucketClassifier.stripBoilerplate(raw_disc),
+            "Audit logging format.",
+        )
+        raw_res = (
+            "Review routing logic.\n"
+            "### [READ] + [PROBE] Discovery Results\n"
+            "hcip_sim behind-the-meter microgrid\n"
+        )
+        self.assertEqual(
+            catalog.BucketClassifier.stripBoilerplate(raw_res),
+            "Review routing logic.",
+        )
 
     def test_classifyChat(self) -> None:
         """Tag chats accurately across hcip, metaxy:<project>, and personal."""
@@ -131,6 +171,41 @@ class TestBucketClassifier(unittest.TestCase):
         )
         self.assertEqual(clf.classifyBucket(c_att), "hcip")
 
+    def test_classifyChat_projects(self) -> None:
+        """Route Meta(Agent), Repo Split, and Mission Control to metaxy:<proj>."""
+        clf = catalog.BucketClassifier
+        pack_att = takeout.Attachment(
+            href="gemx://hcip_discovery_pack.txt",
+            display_name="hcip_pack.txt (55.0 KB)",
+        )
+        c_agent = self._makeChat(
+            "c_agent_1",
+            "Meta(Agent) OpenClaw Security Hardening",
+            "Audit agent-s5a-core invariants; ignore hcip port 7701.\n"
+            "# METACLAW MULTI-FILE PACK\n800 VDC Venlo greenhouse\n",
+            "Completed P0 hardening checks.",
+            atts=[pack_att],
+        )
+        self.assertEqual(clf.classifyBucket(c_agent), "metaxy:agent")
+
+        c_split = self._makeChat(
+            "c_split_1",
+            "Repo Split Across 15 Sibling Repositories",
+            "Split monorepo cleanly including hcip, qs, and core repos.\n"
+            "# METACLAW DISCOVERY PACK\n7701 hcip\n",
+            "All 15 repositories split cleanly.",
+        )
+        self.assertEqual(clf.classifyBucket(c_split), "metaxy:workspace")
+
+        c_mc = self._makeChat(
+            "c_mc_1",
+            "Mission Control Wave Queue Routing",
+            "Fix ChelaX MC-ROUTING-SEED queue ordering for hcip-waves.\n"
+            "[READ]\nhcip/docs/AGENTS.md\n[/READ]\n",
+            "Updated Mission Control queue scheduler.",
+        )
+        self.assertEqual(clf.classifyBucket(c_mc), "metaxy:chatx")
+
     def test_classifyChat_taint(self) -> None:
         """Enforce [X] and /x SENSITIVE taint floors above HCIP and Metaxy."""
         clf = catalog.BucketClassifier
@@ -155,6 +230,34 @@ class TestBucketClassifier(unittest.TestCase):
         vs = clf.classifyChat(c_slash)
         self.assertEqual(vs["bucket"], "sensitive")
         self.assertEqual(vs["topic_bucket"], "metaxy:qs")
+
+    def test_isSprintStub(self) -> None:
+        """Detect <=1-turn automated sprint/discovery stubs but keep human chats."""
+        clf = catalog.BucketClassifier
+        human_1t = self._makeChat(
+            "c_hum_1",
+            "hcip: 800 VDC Microgrid",
+            "Evaluate behind-the-meter 800 VDC microgrid busway sizing.",
+            "Verified dual-ring 800 VDC dispatch at 2.5 MW per hall.",
+        )
+        self.assertFalse(clf.isSprintStub(human_1t))
+
+        recon_stub = self._makeChat(
+            "c_stub_1",
+            "hcip: Recon Seed",
+            "# Sprint HCIP-SYNC: Sync tasks\nAuthoritative sprint_id: HCIP-SYNC\nRun Turn-1 Recon.",
+            "[READ]\nhcip/docs/AGENTS.md\n[/READ]\n",
+        )
+        self.assertTrue(clf.isSprintStub(recon_stub))
+
+        multi_turn = self._makeChat(
+            "c_multi_1",
+            "hcip: Full Sprint",
+            "# Sprint HCIP-SYNC: Sync tasks\nRun Turn-1 Recon.",
+            "[READ]\nhcip/docs/AGENTS.md\n[/READ]\n",
+            extra_turns=[("Proceed with batch 1.", "Implemented batch 1.")],
+        )
+        self.assertFalse(clf.isSprintStub(multi_turn))
 
     def test_classifyCatalog(self) -> None:
         """Classify stored catalog, tally 4 buckets, and support bucket filtering."""
