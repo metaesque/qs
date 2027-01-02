@@ -11,7 +11,7 @@ __path__ = pkgutil.extend_path(__path__, __name__)
 _BASE_ALL, _BASE_GETATTR, _BASE_DIR = workspace.PackageExports.bindPackage(
     __name__, __path__, globals(), eager=False
 )
-__all__ = sorted({*_BASE_ALL, "SyncAuditor"})
+__all__ = sorted({*_BASE_ALL, "BucketClassifier", "SyncAuditor"})
 
 
 def __getattr__(name: str) -> Any:
@@ -23,4 +23,4 @@ def __getattr__(name: str) -> Any:
 
 def __dir__() -> List[str]:
     """Return sorted export names including re-exported SyncAuditor."""
-    return sorted({*_BASE_DIR(), "SyncAuditor"})
+    return sorted({*_BASE_DIR(), "BucketClassifier", "SyncAuditor"})

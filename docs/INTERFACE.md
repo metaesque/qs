@@ -89,7 +89,7 @@ so AI collaborators can pinpoint exact class files before requesting source.
 
 - Summary: Backward-compatible WorkspacePaths alias shim for mxy.qs.Paths.
 
-### qs/lib/python/mxy/qs/cli/ChatCmd.py (587 lines, 26,171 bytes | Test: OK (qs/tests/python/mxy/qs/cli/TestChatCmd.py))
+### qs/lib/python/mxy/qs/cli/ChatCmd.py (590 lines, 26,329 bytes | Test: OK (qs/tests/python/mxy/qs/cli/TestChatCmd.py))
 
 - Summary: Clean qs chat {list,ls,stats,search,inspect,turn,transcript,digest,bundle,index,audit-titles,export-hcip} CLI.
 - WMC Imports: mxy.qs.takeout.gemini (catalog, corpus, digest, quota, store)
@@ -1213,10 +1213,10 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - finish(self, stage: Optional[str] = None) -> Optional[Dict[str, Any]] - Emit final summary update if unemitted entries remain active.
   - startTable(self, title: str, total: int, columns: Optional[Sequence[Any]] = None, every: Optional[int] = None, heartbeat_sec: float = 5.0, repeat_header_every: int = 40, json_mode: bool = False, eager_header: bool = True) -> Any - Create a section-local mxy.core.log.ProgressTable bound to this reporter.
 
-### qs/lib/python/mxy/qs/takeout/StreamRouter.py (418 lines, 16,445 bytes | Test: OK (qs/tests/python/mxy/qs/takeout/TestStreamRouter.py))
+### qs/lib/python/mxy/qs/takeout/StreamRouter.py (480 lines, 18,977 bytes | Test: OK (qs/tests/python/mxy/qs/takeout/TestStreamRouter.py))
 
 - Summary: Auto-detection and ingestion router for secondary Takeout and host streams.
-- WMC Imports: mxy.qs.streams (bash, emacs), mxy.qs.takeout (chrome, contacts, gchat, gmail, myactivity)
+- WMC Imports: mxy.qs.streams (bash, emacs), mxy.qs.takeout (chrome, contacts, gchat, gemini_cfg, gmail, myactivity)
 - Class StreamRouter - Routes secondary Takeout snapshots and host stream CLI subcommands.
   - __init__(self, paths: Any) -> None - Bind qs.Paths resolver for secondary Takeout stream discovery.
   - registerHostClis(cls, sub: Any) -> List[Any] - Register host stream CLI subcommands (bash, emacs) on subparsers.
@@ -1226,7 +1226,8 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - ingestContacts(self, account: str, newly_unpacked: Set[str], remove_original: bool = True, skip_ingested: bool = True, dry_run: bool = False, progress: Any = None) -> Optional[Dict[str, Any]] - Auto-detect and ingest Takeout/Contacts/*.vcf snapshots when present.
   - ingestMyActivity(self, account: str, newly_unpacked: Set[str], remove_original: bool = True, skip_ingested: bool = True, dry_run: bool = False, progress: Any = None) -> Optional[Dict[str, Any]] - Auto-detect and ingest non-Gemini Takeout/My Activity sub-streams.
   - ingestChrome(self, account: str, newly_unpacked: Set[str], remove_original: bool = True, skip_ingested: bool = True, dry_run: bool = False, progress: Any = None) -> Optional[Dict[str, Any]] - Auto-detect and ingest Takeout/Chrome snapshots when present.
-  - ingestSecondary(self, account: str, newly_unpacked: Set[str], remove_original: bool = True, skip_ingested: bool = True, dry_run: bool = False, progress: Any = None) -> Dict[str, Any] - Run auto-detected Gmail, Gchat, Contacts, MyActivity, Chrome ingest.
+  - ingestGeminiConfig(self, account: str, newly_unpacked: Set[str], remove_original: bool = True, skip_ingested: bool = True, dry_run: bool = False, progress: Any = None) -> Optional[Dict[str, Any]] - Auto-detect and ingest Takeout/Gemini config snapshots when present.
+  - ingestSecondary(self, account: str, newly_unpacked: Set[str], remove_original: bool = True, skip_ingested: bool = True, dry_run: bool = False, progress: Any = None) -> Dict[str, Any] - Run auto-detected Gmail, Gchat, Contacts, MyActivity, Chrome, GeminiCfg.
   - formatLines(cls, res: Mapping[str, Any]) -> List[str] - Render concise <=80-col summary lines for secondary Takeout streams.
 
 ### qs/lib/python/mxy/qs/takeout/TakeoutCatalog.py (239 lines, 15,302 bytes | Test: OK (qs/tests/python/mxy/qs/takeout/TestTakeoutCatalog.py))
@@ -1244,7 +1245,7 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - tierSummary(cls) -> List[Dict[str, Any]] - Return per-tier service counts across priority tiers A..F.
   - formatTable(cls, services: Optional[Sequence[Mapping[str, Any]]] = None, max_width: int = 80, title: str = '[GOOGLE TAKEOUT CATALOG]') -> str - Render <=80-column TextTable listing services, data-ids, and tiers.
 
-### qs/lib/python/mxy/qs/takeout/TakeoutExtractor.py (592 lines, 24,284 bytes | Test: OK (qs/tests/python/mxy/qs/takeout/TestTakeoutExtractor.py))
+### qs/lib/python/mxy/qs/takeout/TakeoutExtractor.py (600 lines, 24,631 bytes | Test: OK (qs/tests/python/mxy/qs/takeout/TestTakeoutExtractor.py))
 
 - Summary: Multi-service Google Takeout Downloads unpacker and Tier-1 depositor.
 - WMC Imports: mxy.core (archive, log, workspace), mxy.qs.takeout.gemini (catalog, store)
@@ -1650,6 +1651,19 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - classifyArchetype(cls, chat: Any) -> str - Return canonical archetype slug ('rd', 'sprint', 'worker', 'dud', 'other').
   - summarizeCatalog(cls, chats: Sequence[Any]) -> Dict[str, Any] - Classify chats and aggregate counts and chat_ids per archetype.
 
+### qs/lib/python/mxy/qs/takeout/gemini/catalog/BucketClassifier.py (411 lines, 17,007 bytes | Test: OK (qs/tests/python/mxy/qs/takeout/gemini/catalog/TestBucketClassifier.py))
+
+- Summary: 4-bucket archived chat classifier honoring sensitivity taint floors.
+- WMC Imports: mxy.core (log), mxy.qs (privacy), mxy.qs.takeout.gemini (digest)
+- Class BucketClassifier - Tags archived chats into hcip, metaxy:<project>, personal, or sensitive.
+  - stripBoilerplate(cls, prompt_md: str) -> str - Strip attached packs, discovery blocks, and code fences from prompt.
+  - classifyChat(cls, chat: Any, paths: Optional[Any] = None) -> Dict[str, Any] - Classify one Chat into sensitive, hcip, metaxy:<project>, or personal.
+  - classifyBucket(cls, chat: Any, paths: Optional[Any] = None) -> str - Return canonical 4-bucket tag string for one Chat.
+  - classifyCatalog(cls, paths: Any, account: Optional[str] = None, *, bucket: Optional[str] = None, limit: Optional[int] = None) -> Dict[str, Any] - Classify all archived chats for account and tally 4-bucket counts.
+  - formatReport(cls, result: Mapping[str, Any], max_width: int = 80) -> str - Render <=80-column 4-bucket summary and TextTable with zero backticks.
+  - configureParser(cls, sub: Any) -> argparse.ArgumentParser - Register qs chat classify audit subcommand parser.
+  - runCli(cls, paths: Any, args: argparse.Namespace) -> int - Execute qs chat classify audit and print TextTable or JSON.
+
 ### qs/lib/python/mxy/qs/takeout/gemini/catalog/ChatCatalog.py (647 lines, 31,260 bytes | Test: OK (qs/tests/python/mxy/qs/takeout/gemini/catalog/TestChatCatalog.py))
 
 - Summary: Multi-account Gemini chat discovery, listing, and digest resolution.
@@ -1863,7 +1877,7 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - buildChatWaves(cls, paths: Any, manifest: Mapping[str, Any], version: int = 11, wave_mode: Optional[str] = None, dry_run: bool = False) -> List[Dict[str, Any]] - Write <=200 KB newest-first wave packs and SPRINT files for chats.
   - buildAudioxWaves(cls, projects_root: Path, audiox_root: Path, manifest: Mapping[str, Any], version: int = 11, wave_mode: Optional[str] = None, dry_run: bool = False) -> List[Dict[str, Any]] - Write <=200 KB AudioX wave packs and SPRINT files across modes.
 
-### qs/lib/python/mxy/qs/takeout/gemini/corpus/StrategyChatExporter.py (690 lines, 30,064 bytes | Test: OK (qs/tests/python/mxy/qs/takeout/gemini/corpus/TestStrategyChatExporter.py))
+### qs/lib/python/mxy/qs/takeout/gemini/corpus/StrategyChatExporter.py (611 lines, 26,268 bytes | Test: OK (qs/tests/python/mxy/qs/takeout/gemini/corpus/TestStrategyChatExporter.py))
 
 - WMC Imports: mxy.core (workspace), mxy.qs (privacy, takeout), mxy.qs.takeout.gemini (catalog, digest, store), mxy.qs (takeout)
 - Class StrategyChatExporter - Exports tagged HCIP strategy chats into normalized 5-file folders.
@@ -2427,7 +2441,7 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - findGhostDuplicates(cls, slots: Sequence[Mapping[str, Any]], prov_doc: Optional[Mapping[str, Any]] = None) -> List[Dict[str, Any]] - Detect shifted suffix-duplicate runs, verbatim ghosts, and stale prov.
   - archiveGhostSlots(cls, mirror_dir: Path, ghost_records: Sequence[Mapping[str, Any]], dry_run: bool = False, valid_turn_count: Optional[int] = None) -> List[Dict[str, Any]] - Non-destructively move duplicate turns/{NNN} folders to _ghost_archive/.
 
-### qs/lib/python/mxy/qs/takeout/gemini/store/GeminiStream.py (515 lines, 20,781 bytes | Test: OK (qs/tests/python/mxy/qs/takeout/gemini/store/TestGeminiStream.py))
+### qs/lib/python/mxy/qs/takeout/gemini/store/GeminiStream.py (522 lines, 21,099 bytes | Test: OK (qs/tests/python/mxy/qs/takeout/gemini/store/TestGeminiStream.py))
 
 - Summary: Concrete mxy.qs.Stream implementation for Takeout Gemini Apps activity.
 - WMC Imports: mxy.core (archive), mxy.qs (takeout), mxy.qs.takeout (tier1)
@@ -2494,6 +2508,16 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - repairChatDir(cls, mirror_dir: Path, inter_chat: Optional[Any] = None, prov_doc: Optional[Mapping[str, Any]] = None, dry_run: bool = False) -> Dict[str, Any] - Repair or dry-run simulate slot shifts, chips, dunders, dates, and ghosts.
   - repairAccount(cls, paths: Any, account: str, mirror_root: Optional[Path] = None, dry_run: bool = False, sync_intermediary: bool = True, inter_by_id: Optional[Dict[str, Any]] = None, progress: Any = None, progress_every: Optional[int] = None, simulated_out: Optional[Dict[str, Dict[str, Any]]] = None) -> Dict[str, Any] - Audit, dry-run simulate, or repair mirrors without touching CAS.
 
+### qs/lib/python/mxy/qs/takeout/gemini/store/MirrorMerger.py (233 lines, 9,316 bytes | Test: OK (qs/tests/python/mxy/qs/takeout/gemini/store/TestMirrorMerger.py))
+
+- Summary: Lossless union-merger between Takeout chats and local ChatX mirror captures.
+- WMC Imports: mxy.qs.takeout.gemini (model)
+- Class MirrorMerger - Hydrates local ChatX mirrors and union-merges missing Takeout turns.
+  - mirrorChatDir(cls, paths: Any, account: str, chat_id: str) -> Optional[Path] - Return safe mirror directory for chat_id under chatMirrorsDir.
+  - loadMirrorChat(cls, mirror_dir: str | Path, account: str = '') -> Optional[Any] - Load a local ChatX mirror directory into a model.Chat, or None.
+  - mergeWithMirror(cls, takeout_chat: Any, mirror_chat: Any) -> Tuple[Any, Dict[str, Any]] - Union-merge Takeout chat onto mirror chat preserving richer ChatX data.
+  - mergeBatch(cls, paths: Any, account: str, chats: Sequence[Any], *, sync_mirror: bool = False, dry_run: bool = False) -> Tuple[List[Any], Dict[str, Any]] - Hydrate matching local ChatX mirrors for a batch of Takeout chats.
+
 ### qs/lib/python/mxy/qs/takeout/gemini/store/ProvenanceStore.py (703 lines, 26,815 bytes | Test: OK (qs/tests/python/mxy/qs/takeout/gemini/store/TestProvenanceStore.py))
 
 - Summary: Non-destructive 3-source per-turn provenance ledger for Gemini chats.
@@ -2510,6 +2534,80 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - recordChat(self, chat: Any, snapshot_id: str = '', only_missing_sources: bool = False) -> Dict[str, Any] - Record all turns of a Chat under each turn's capture_source.
   - recordBatch(self, chats: Sequence[Any], snapshot_id: str = '', only_missing_sources: bool = False) -> int - Record turn provenance across a batch of Chats and return count.
   - accountCoverage(self) -> Dict[str, Any] - Aggregate 3-source provenance coverage across mirrors for account.
+
+### qs/lib/python/mxy/qs/takeout/gemini_cfg/ConfigStore.py (436 lines, 16,435 bytes | Test: OK (qs/tests/python/mxy/qs/takeout/gemini_cfg/TestConfigStore.py))
+
+- Summary: Tier-2 versioned entity, revision-diff, and daily ledger store.
+- WMC Imports: mxy.core (workspace), mxy.qs (proto)
+- Class ConfigStore - Persists Tier-2 gemini_config entities, prompt diffs, and day ledgers.
+  - __init__(self, paths: Any, account: str) -> None - Bind Paths and target Google account identifier.
+  - entitiesPath(self) -> Path - Return Tier-2 entities.json path inside store_root.
+  - revisionsPath(self) -> Path - Return Tier-2 revisions.jsonl path inside store_root.
+  - daysDir(self) -> Path - Return Tier-2 days/ directory for QsEvent daily ledgers.
+  - indexPath(self) -> Path - Return Tier-2 index.json catalog path inside store_root.
+  - loadEntities(self) -> Dict[str, Dict[str, Any]] - Load persisted entity map keyed by entity_id from entities.json.
+  - loadRevisions(self) -> List[Dict[str, Any]] - Load chronological entity revision records from revisions.jsonl.
+  - loadIndex(self) -> Optional[Dict[str, Any]] - Load index.json summary manifest if present, else return None.
+  - diffText(old_text: str, new_text: str, *, from_label: str = 'prev', to_label: str = 'curr') -> str - Compute deterministic unified line diff between two instruction texts.
+  - entityToEvent(cls, entity: Mapping[str, Any], account: str, snapshot_id: str, action: str, recorded_at: str = '', memory_ref: str = '') -> Dict[str, Any] - Convert one config entity revision into a canonical QsEvent record.
+  - upsertSnapshot(self, snapshot_id: str, entities: Sequence[Mapping[str, Any]], *, recorded_at: str = '') -> Dict[str, Any] - Upsert parsed entities, append unified diffs, and update day ledgers.
+  - diffEntity(self, entity_id: str) -> List[Dict[str, Any]] - Return chronological revision records with unified diffs for entity_id.
+  - stats(self) -> Dict[str, Any] - Return Tier-2 gemini_config summary statistics for this account.
+
+### qs/lib/python/mxy/qs/takeout/gemini_cfg/GemSkillParser.py (370 lines, 14,776 bytes | Test: OK (qs/tests/python/mxy/qs/takeout/gemini_cfg/TestGemSkillParser.py))
+
+- Summary: Parser for Takeout/Gemini Gems, Skills, and Saved Info directives.
+- Class GemSkillParser - Parses Takeout/Gemini Gems, Skills, and Saved Info into canonical dicts.
+  - contentHash(cls, text: str) -> str - Return lowercase SHA-256 hex digest for normalized UTF-8 text.
+  - normId(cls, raw_id: Any, kind: str, name: str) -> str - Build a deterministic lowercase entity_id for a Gem, Skill, or rule.
+  - inferKind(cls, rel_path: str = '', payload: Optional[Mapping[str, Any]] = None) -> str - Infer canonical entity kind ('gem', 'skill', or 'saved_info').
+  - parseGem(cls, raw: Mapping[str, Any], source_rel: str = '') -> Dict[str, Any] - Normalize one raw Gem mapping into a canonical gem entity dict.
+  - parseSkill(cls, raw: Mapping[str, Any], source_rel: str = '') -> Dict[str, Any] - Normalize one raw Skill mapping into a canonical skill entity dict.
+  - parseSavedInfo(cls, raw: Any, source_rel: str = '') -> List[Dict[str, Any]] - Normalize Saved Info payload (string, list, or dict) into entity list.
+  - parseFile(cls, file_path: str | Path, rel_path: str = '') -> List[Dict[str, Any]] - Parse one Takeout/Gemini Gem, Skill, or Saved Info file.
+  - parseDir(cls, gemini_dir: str | Path) -> List[Dict[str, Any]] - Recursively parse all Gems, Skills, and Saved Info under Takeout/Gemini.
+
+### qs/lib/python/mxy/qs/takeout/gemini_cfg/GeminiConfigStream.py (274 lines, 10,643 bytes | Test: OK (qs/tests/python/mxy/qs/takeout/gemini_cfg/TestGeminiConfigStream.py))
+
+- Summary: Concrete mxy.qs.Stream for Takeout/Gemini Gems, Skills, and Schedules.
+- WMC Imports: mxy.qs (takeout)
+- Class GeminiConfigStream(qs.Stream) - Ingests Takeout/Gemini into Tier-1 pack shards and Tier-2 config store.
+  - __init__(self, paths: Optional[Any] = None, account: str = '', default_privacy_tier: str = 'private') -> None - Initialize GeminiConfigStream bound to Paths and account scope.
+  - tier1Store(self) -> Tier1Store - Return Tier1Store bound to active qs.Paths.
+  - configStore(self, account: Optional[str] = None) -> ConfigStore - Return Tier-2 ConfigStore bound to the effective account.
+  - discoverTargets(self, account: Optional[str] = None, snapshot_ids: Optional[Sequence[str]] = None) -> List[Dict[str, Any]] - Discover Takeout/Gemini snapshot directories for the target account.
+  - getRaw(self, **kwargs: Any) -> Dict[str, Any] - Compact Takeout/Gemini snapshots into Tier-1 seekable pack shards.
+  - splitRaw(self, **kwargs: Any) -> Dict[str, Any] - Parse Takeout/Gemini snapshots and upsert versioned Tier-2 entities.
+  - ingest(self, account: Optional[str] = None, snapshot_ids: Optional[Sequence[str]] = None, *, remove_original: bool = True, skip_ingested: bool = False, dry_run: bool = False, progress: Any = None) -> Dict[str, Any] - Run end-to-end Tier-1 compaction and Tier-2 entity/diff ingestion.
+  - diffRevisions(self, entity_id: Optional[str] = None, account: Optional[str] = None) -> List[Dict[str, Any]] - Return chronological prompt/config revision diffs for account.
+  - stats(self, account: Optional[str] = None) -> Dict[str, Any] - Return combined Tier-1 pack-shard and Tier-2 config store stats.
+  - cleanRaw(self, **kwargs: Any) -> Dict[str, Any] - Audit Tier-2 gemini_config readiness for downstream indexing.
+
+### qs/lib/python/mxy/qs/takeout/gemini_cfg/ScheduleParser.py (227 lines, 8,884 bytes | Test: OK (qs/tests/python/mxy/qs/takeout/gemini_cfg/TestScheduleParser.py))
+
+- Summary: Parser for Takeout/Gemini Scheduled Actions exports.
+- Class ScheduleParser - Parses Takeout/Gemini Scheduled Actions into canonical schedule dicts.
+  - contentHash(cls, text: str) -> str - Return lowercase SHA-256 hex digest for normalized UTF-8 text.
+  - isScheduleFile(cls, rel_path: str) -> bool - Return True when rel_path identifies a Scheduled Actions artifact.
+  - normCadence(cls, raw_cadence: Any) -> str - Normalize cadence label or cron expression to a compact string.
+  - parseAction(cls, raw: Mapping[str, Any], source_rel: str = '') -> Dict[str, Any] - Normalize one Scheduled Action mapping into canonical schema dict.
+  - parseFile(cls, file_path: str | Path, rel_path: str = '') -> List[Dict[str, Any]] - Parse one Scheduled Actions JSON, Markdown, or text file.
+  - parseDir(cls, gemini_dir: str | Path) -> List[Dict[str, Any]] - Recursively parse Scheduled Action files under Takeout/Gemini.
+
+### qs/lib/python/mxy/qs/takeout/gemini_cfg/Tier1Store.py (278 lines, 10,629 bytes | Test: OK (qs/tests/python/mxy/qs/takeout/gemini_cfg/TestTier1Store.py))
+
+- Summary: Tier-1 seekable pack-shard store for Takeout/Gemini config snapshots.
+- WMC Imports: mxy.qs (takeout), mxy.qs.takeout (tier1)
+- Class Tier1Store - Compacts Takeout/Gemini files into seekable Tier-1 pack shards.
+  - __init__(self, paths: Optional[Any] = None) -> None - Bind Paths, SeekablePackShard, and MutationDetector for gemini_config.
+  - manifestPathFor(cls, gemini_dir: str | Path) -> Path - Return per-snapshot Tier-1 manifest path inside Takeout/Gemini.
+  - discoverFiles(cls, gemini_dir: str | Path) -> List[Path] - Return sorted non-hidden raw files inside Takeout/Gemini.
+  - buildUnit(cls, rel_path: str, raw_bytes: bytes, *, account: str = '', snapshot_id: str = '') -> Tuple[str, bytes] - Encode one Takeout/Gemini file into a deterministic Tier-1 unit.
+  - readBySha(self, sha256: str) -> Optional[Dict[str, Any]] - Read one Tier-1 unit dict from the seekable pack shard by SHA-256.
+  - verifyParity(self, gemini_dir: str | Path) -> Dict[str, Any] - Verify every unit SHA listed in the snapshot manifest exists in CAS.
+  - compactDir(self, gemini_dir: str | Path, account: str, snapshot_id: str, *, remove_original: bool = False, dry_run: bool = False) -> Dict[str, Any] - Compact Takeout/Gemini files into pack shards with parity-gated prune.
+  - iterManifest(self, manifest_path: str | Path) -> Iterator[Dict[str, Any]] - Yield decoded Tier-1 unit dicts referenced by a snapshot manifest.
+  - stats(self) -> Dict[str, Any] - Return Tier-1 pack-shard and mutation statistics for gemini_config.
 
 ### qs/lib/python/mxy/qs/takeout/gmail/EmailClassifier.py (414 lines, 15,723 bytes | Test: OK (qs/tests/python/mxy/qs/takeout/gmail/TestEmailClassifier.py))
 

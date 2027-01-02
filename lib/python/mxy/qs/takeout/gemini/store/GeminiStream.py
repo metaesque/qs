@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Set
 
 from .IntermediaryStore import IntermediaryStore
+from .MirrorMerger import MirrorMerger
 from mxy import qs  # Stream
 from mxy.core import archive  # CasArchiveStore
 from mxy.qs import takeout  # Attachment, HtmlReader, ProgressReporter
@@ -344,7 +345,7 @@ class GeminiStream(qs.Stream):
         rep: Optional[Any],
         prior_manifests: Optional[Sequence[Dict[str, Any]]] = None,
     ) -> Dict[str, Any]:
-        """Compact, compute incremental delta, parse, and upsert one snapshot."""
+        """Compact, compute incremental delta, parse, merge mirror, and upsert."""
         from .ActivityParser import ActivityParser
 
         act_dir = self.paths.geminiDir(eff_account, snap_id)
@@ -376,6 +377,12 @@ class GeminiStream(qs.Stream):
             )
         if compaction is not None:
             parsed["stats"]["html_compaction"] = compaction
+        if parsed.get("chats"):
+            merged_chats, m_stats = MirrorMerger.mergeBatch(
+                self.paths, eff_account, parsed["chats"], dry_run=dry_run
+            )
+            parsed["chats"] = merged_chats
+            parsed["stats"]["mirror_merge"] = m_stats
         upsert_res: Optional[Dict[str, Any]] = None
         if not dry_run:
             upsert_res = istore.upsertSnapshot(parsed, reset=False)

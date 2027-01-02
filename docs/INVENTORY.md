@@ -1,10 +1,10 @@
 # WORKSPACE INVENTORY: projects
-Scope: qs | Listed Files: 492 (6.49M) | Collapsed Cache Dirs: 10 (65025 files)
+Scope: qs | Listed Files: 507 (6.64M) | Collapsed Cache Dirs: 10 (65294 files)
 
-## qs (6 files, 31.3K)
-- .gitignore | 1.8K 81L
+## qs (6 files, 31.9K)
+- .gitignore | 1.8K 83L
 - LICENSE | 10.5K 190L
-- Makefile | 18.3K 360L
+- Makefile | 18.8K 370L
 - project.json | 133B 9L | json:dict(name,port,style)
 - README.md | 520B 21L
 - requirements.txt | 93B 2L
@@ -25,24 +25,24 @@ Scope: qs | Listed Files: 492 (6.49M) | Collapsed Cache Dirs: 10 (65025 files)
 - quota_calibration.json | 30.8K 1003L | json:dict(schema_version,generated_at,accounts,+15)
 - [cache/archive] account/ | 5545 files, 3260.75M (collapsed)
 - [cache/archive] analysis/ | 1108 files, 75.18M (collapsed)
-- [cache/archive] bundles/ | 1757 files, 243.26M (collapsed)
+- [cache/archive] bundles/ | 1766 files, 243.80M (collapsed)
 - [cache/archive] hcip_chats/ | 244 files, 18.34M (collapsed)
 - [cache/archive] memory/ | 28 files, 41.2K (collapsed)
 - [cache/archive] portal_bundle/ | 23 files, 32.7K (collapsed)
 - [cache/archive] raw/ | 1 files, 664B (collapsed)
 - [cache/archive] sprints/ | 1 files, 516B (collapsed)
-- [cache/archive] stream/ | 56074 files, 3743.31M (collapsed)
+- [cache/archive] stream/ | 56334 files, 3751.05M (collapsed)
 - [cache/archive] stream_cas/ | 244 files, 1221.42M (collapsed)
 
-## qs/docs (12 files, 602.8K)
-- AGENTS.md | 5.5K 83L
+## qs/docs (12 files, 614.0K)
+- AGENTS.md | 5.8K 86L
 - CHANGELOG.md | 51.1K 820L
 - CHROME.md | 7.8K 151L
-- CLI.md | 13.2K 167L
+- CLI.md | 13.6K 170L
 - DECISIONS.md | 45.1K 837L
 - DESIGN.md | 53.8K 851L
 - IMPLEMENTATION.md | 5.7K 106L
-- INTERFACE.md | 365.6K 2882L
+- INTERFACE.md | 376.4K 2980L
 - ROADMAP.md | 2.1K 37L
 - STREAMS.md | 38.0K 675L
 - TKO_CHROME.md | 6.1K 117L
@@ -64,9 +64,9 @@ Scope: qs | Listed Files: 492 (6.49M) | Collapsed Cache Dirs: 10 (65025 files)
 - Stream.py | 8.1K 207L | ✓test; cls:Stream(13m:validateTier,streamName,resolveAccount,resolveScope,streamDir,rawHostDir,interDir,dayLedger,+5)
 - WorkspacePaths.py | 147B 7L | ✓test
 
-## qs/lib/python/mxy/qs/cli (7 files, 106.1K)
+## qs/lib/python/mxy/qs/cli (7 files, 106.3K)
 - __init__.py | 2.7K 77L | cls:_ExportModule(0m)
-- ChatCmd.py | 25.6K 587L | ✓test; cls:_ExplicitLimitAction(0m),_AliasSubparsers(1m),+1
+- ChatCmd.py | 25.7K 590L | ✓test; cls:_ExplicitLimitAction(0m),_AliasSubparsers(1m),+1
 - MaintCmd.py | 15.4K 363L | ✓test; cls:_VerbosityAction(0m),MaintCmd(6m:configMaint,configGet,runMigratePaths,runSprintPack,runMaint,runGet)
 - MemoryQuotaCmd.py | 7.1K 161L | ✓test; cls:_AliasSubparsers(1m),MemoryQuotaCmd(4m:configMemory,configQuota,runMemory,runQuota)
 - QsCli.py | 18.2K 410L | ✓test; cls:QsCli(6m:buildParser,buildLegacyParser,normalizeArgv,runClean,runLegacy,main)
@@ -188,7 +188,7 @@ Scope: qs | Listed Files: 492 (6.49M) | Collapsed Cache Dirs: 10 (65025 files)
 - VlcLogReader.py | 16.5K 497L | ✓test; cls:VlcLogReader(7m:parseTs,decodeMedia,parseAction,parseLine,iterText,iterFile,inferHost)
 - VlcStream.py | 11.1K 304L | ✓test; cls:VlcStream(6m:defaultSources,tier1Store,timelineStore,getRaw,search,ingest)
 
-## qs/lib/python/mxy/qs/takeout (12 files, 184.0K)
+## qs/lib/python/mxy/qs/takeout (12 files, 186.8K)
 - __init__.py | 2.6K 75L | cls:_ExportModule(0m)
 - AcquisitionGuide.py | 11.7K 280L | ✓test; cls:AcquisitionGuide(2m:renderOverview,renderGuide)
 - ActivityCell.py | 19.2K 536L | ✓test; cls:_CellShimMeta(0m),ActivityCell(8m:htmlDigest,jsonDigest,primaryUrl,rightImgSrcs,fromHtmlFragment,fromJsonItem,toRecordDict,fromRecordDict)
@@ -198,9 +198,9 @@ Scope: qs | Listed Files: 492 (6.49M) | Collapsed Cache Dirs: 10 (65025 files)
 - HtmlReader.py | 17.5K 475L | ✓test; cls:HtmlReader(8m:iterHtmlText,iterHtmlFile,loadCellMap,readManifest,iterManifest,iterActivityDir,compactToCas,compactHtmlToCas)
 - JsonReader.py | 8.2K 245L | ✓test; cls:JsonReader(3m:iterStream,iterFile,iterText)
 - ProgressReporter.py | 17.7K 506L | ✓test; cls:ProgressReporter(15m:forStderr,forStdout,coerce,scoped,isEnabled,reset,snapshot,formatLine,+7)
-- StreamRouter.py | 16.1K 418L | ✓test; cls:StreamRouter(9m:registerHostClis,hostCliHandlers,ingestGmail,ingestGchat,ingestContacts,ingestMyActivity,ingestChrome,ingestSecondary,+1)
+- StreamRouter.py | 18.5K 480L | ✓test; cls:StreamRouter(10m:registerHostClis,hostCliHandlers,ingestGmail,ingestGchat,ingestContacts,ingestMyActivity,ingestChrome,ingestGeminiConfig,+2)
 - TakeoutCatalog.py | 14.9K 239L | ✓test; cls:TakeoutCatalog(9m:allServices,byDataId,byFolder,byStream,byTier,activeServices,resolve,tierSummary,+1)
-- TakeoutExtractor.py | 23.7K 592L | ✓test; cls:TakeoutExtractor(6m:resolveAccount,classifyServices,extractDownloads,formatSummary,configureParser,runCli)
+- TakeoutExtractor.py | 24.1K 600L | ✓test; cls:TakeoutExtractor(6m:resolveAccount,classifyServices,extractDownloads,formatSummary,configureParser,runCli)
 
 ## qs/lib/python/mxy/qs/takeout/chrome (9 files, 125.5K)
 - __init__.py | 2.4K 70L | cls:_ExportModule(0m)
@@ -245,9 +245,10 @@ Scope: qs | Listed Files: 492 (6.49M) | Collapsed Cache Dirs: 10 (65025 files)
 - GeminiChatMirrorStore.py | 280B 7L | ✓test; cls:GeminiChatMirrorStore(0m)
 - Prompt.py | 252B 7L | ✓test
 
-## qs/lib/python/mxy/qs/takeout/gemini/catalog (11 files, 217.3K)
-- __init__.py | 803B 26L
+## qs/lib/python/mxy/qs/takeout/gemini/catalog (12 files, 234.0K)
+- __init__.py | 843B 26L
 - ArchetypeClassifier.py | 8.9K 230L | ✓test; cls:ArchetypeClassifier(3m:classifyChat,classifyArchetype,summarizeCatalog)
+- BucketClassifier.py | 16.6K 411L | ✓test; cls:BucketClassifier(7m:stripBoilerplate,classifyChat,classifyBucket,classifyCatalog,formatReport,configureParser,runCli)
 - ChatCatalog.py | 30.5K 647L | ✓test; cls:ChatCatalog(9m:discoverAccounts,normSelector,resolveChat,canonicalDigestRel,listChats,loadSprintIndex,formatListTable,bundleChats,+1)
 - ChatSearcher.py | 25.8K 583L | ✓test; cls:ChatSearcher(10m:compileQuery,matchesHeader,matchesChat,extractSnippet,scanTranscriptFile,scanChatFallback,scanSidecars,search,+2)
 - ChatSelector.py | 15.5K 392L | ✓test; cls:ChatSelector(9m:discoverAccounts,normSelector,extractScopeId,parseSelectors,headerRankKey,groupHeaders,loadSprintMap,resolveChat,+1)
@@ -258,14 +259,14 @@ Scope: qs | Listed Files: 492 (6.49M) | Collapsed Cache Dirs: 10 (65025 files)
 - TitleAuditor.py | 30.1K 653L | ✓test; cls:TitleAuditor(9m:loadSprintLedgers,readSummarySignals,inferScopeSprint,buildCompactTitle,auditChat,auditCatalog,formatReport,configureParser,+1)
 - TitleNormalizer.py | 9.0K 224L | ✓test; cls:TitleNormalizer(7m:isCanonicalScope,normScope,mapSprintPrefix,extractSprint,splitSeries,formatDateLabel,fitTitle)
 
-## qs/lib/python/mxy/qs/takeout/gemini/corpus (8 files, 178.8K)
+## qs/lib/python/mxy/qs/takeout/gemini/corpus (8 files, 175.1K)
 - __init__.py | 310B 11L
 - EpochArchiver.py | 23.5K 559L | ✓test; cls:EpochArchiver(16m:normEpoch,normReanalyzeMin,promptSha12,promptSha12File,parseSummaryEpoch,parseDetailsEpoch,formatEpochLines,formatEpochPrompt,+8)
 - LegacyMigrator.py | 15.8K 416L | ✓test; cls:LegacyMigrator(12m:parseLayerA,parseLayerB,isLegacyText,isLegacySummary,nextFreeDest,formatRelPair,promoteSummary,promoteTree,+4)
 - ManifestBuilder.py | 33.1K 626L | ✓test; cls:ManifestBuilder(8m:normWaveMode,loadTemplate,renderTemplate,resolveHcipFiles,classifySizing,buildChatManifest,buildAudioxQueue,renderFamilyDigest)
 - MegaChatSplitter.py | 19.5K 426L | ✓test; cls:MegaChatSplitter(6m:splitParts,hasPartSummaries,expandSession,expandAudioxItem,buildPartBatch,buildAudioxBatch)
 - SprintPacker.py | 26.5K 591L | ✓test; cls:SprintPacker(6m:validateSchema,resolveWaveCtx,renderCaptureText,archivePreV29,buildChatWaves,buildAudioxWaves)
-- StrategyChatExporter.py | 29.4K 690L | ✓test; cls:StrategyChatExporter(9m:defaultOutDir,manifestPath,stripBoilerplate,buildFolderSlug,classifyChat,exportChatFolder,exportChats,configureParser,+1)
+- StrategyChatExporter.py | 25.7K 611L | ✓test; cls:StrategyChatExporter(9m:defaultOutDir,manifestPath,stripBoilerplate,buildFolderSlug,classifyChat,exportChatFolder,exportChats,configureParser,+1)
 - WavePreflight.py | 30.8K 643L | ✓test; cls:WavePreflight(11m:formatKb,isSafeRelPath,validateSchema,formatWaveNaming,expandDetails,expandDrySession,measureStaticCtx,summarizeWaves,+3)
 
 ## qs/lib/python/mxy/qs/takeout/gemini/digest (12 files, 330.1K)
@@ -306,17 +307,26 @@ Scope: qs | Listed Files: 492 (6.49M) | Collapsed Cache Dirs: 10 (65025 files)
 - WeeklyGlidepathCalculator.py | 18.6K 480L | ✓test; cls:WeeklyGlidepathCalculator(7m:parseAnchor,cycleWindow,loadSnapshot,loadBurnRates,buildSchedule,batchCapacity,calculate)
 - WorkImpactScorer.py | 32.4K 666L | ✓test; cls:WorkImpactScorer(12m:ledgerPath,reportPath,extractBlocks,parseSymbols,parsePatchUnits,scoreChat,scoreEpisode,loadLedger,+4)
 
-## qs/lib/python/mxy/qs/takeout/gemini/store (10 files, 249.1K)
-- __init__.py | 766B 25L
+## qs/lib/python/mxy/qs/takeout/gemini/store (11 files, 258.5K)
+- __init__.py | 798B 25L
 - ActivityParser.py | 23.5K 589L | ✓test; cls:ActivityParser(8m:resolveTzinfo,parseTimestamp,extractChatId,splitPromptedHtml,parseEventCell,parseCell,parseCellsToChats,parseSnapshotDir)
 - ChatMirrorStore.py | 39.8K 656L | ✓test; cls:ChatMirrorStore(16m:resolveAccountSlug,ensureGitignored,sanitizeChatUid,chatMirrorDir,turnMirrorDir,abortedAttemptDir,directMirrorPath,syncDirectLink,+8)
 - ChatSyncAuditor.py | 32.9K 638L | ✓test; cls:ChatSyncAuditor(12m:hydrateMirrorTurns,findOrphanTurnDirs,pruneOrphanDirs,syncMirrorDir,inspectSingleChat,compareChatPair,reconcileChatPair,findStaleDayRows,+4)
 - DateShadowHealer.py | 30.6K 659L | ✓test; cls:DateShadowHealer(12m:loadSlotRecords,assembleChat,findShadows,healTurns,healChatPair,syncInterChat,buildSimState,normTurnHashes,+4)
-- GeminiStream.py | 20.3K 515L | ✓test; cls:GeminiStream(8m:listSnapshotFiles,archiveAttachments,intermediaryStore,resolveSnapshots,getRaw,splitRaw,ingest,cleanRaw)
+- GeminiStream.py | 20.6K 522L | ✓test; cls:GeminiStream(8m:listSnapshotFiles,archiveAttachments,intermediaryStore,resolveSnapshots,getRaw,splitRaw,ingest,cleanRaw)
 - IntermediaryStore.py | 27.5K 700L | ✓test; cls:IntermediaryStore(15m:isValidYmd,chatsDir,daysDir,indexPath,clearStore,loadChat,iterChats,loadEvents,+7)
 - JsonTurnBuilder.py | 16.8K 444L | ✓test; cls:JsonTurnBuilder(7m:isIsoTs,parseIsoUtcTs,extractChatUrl,extractPromptSubs,convertSafeHtml,parseEventJsonCell,parseJsonCell)
 - MirrorHygieneRepairer.py | 30.8K 647L | ✓test; cls:MirrorHygieneRepairer(11m:clearTurnCache,captureSlotMap,dedupKeepSlots,archivedTurnNums,hudTurnStatus,stripChipLines,restoreDunders,detectSlotShifts,+3)
+- MirrorMerger.py | 9.1K 233L | ✓test; cls:MirrorMerger(4m:mirrorChatDir,loadMirrorChat,mergeWithMirror,mergeBatch)
 - ProvenanceStore.py | 26.2K 703L | ✓test; cls:ProvenanceStore(10m:cleanChatId,provPath,intrinsicFlags,buildSnapshot,recomputeSlot,loadProv,recordTurns,recordChat,+2)
+
+## qs/lib/python/mxy/qs/takeout/gemini_cfg (6 files, 61.1K)
+- __init__.py | 1.2K 39L | cls:_ExportModule(0m)
+- ConfigStore.py | 16.0K 436L | ✓test; cls:ConfigStore(12m:entitiesPath,revisionsPath,daysDir,indexPath,loadEntities,loadRevisions,loadIndex,diffText,+4)
+- GeminiConfigStream.py | 10.4K 274L | ✓test; cls:GeminiConfigStream(9m:tier1Store,configStore,discoverTargets,getRaw,splitRaw,ingest,diffRevisions,stats,+1)
+- GemSkillParser.py | 14.4K 370L | ✓test; cls:GemSkillParser(8m:contentHash,normId,inferKind,parseGem,parseSkill,parseSavedInfo,parseFile,parseDir)
+- ScheduleParser.py | 8.7K 227L | ✓test; cls:ScheduleParser(6m:contentHash,isScheduleFile,normCadence,parseAction,parseFile,parseDir)
+- Tier1Store.py | 10.4K 278L | ✓test; cls:Tier1Store(8m:manifestPathFor,discoverFiles,buildUnit,readBySha,verifyParity,compactDir,iterManifest,stats)
 
 ## qs/lib/python/mxy/qs/takeout/gmail (9 files, 121.7K)
 - __init__.py | 2.7K 77L | cls:_ExportModule(0m)
@@ -362,18 +372,18 @@ Scope: qs | Listed Files: 492 (6.49M) | Collapsed Cache Dirs: 10 (65025 files)
 - family.vcf | 125B bin
 - tree_manifest.json | 1.3K 52L | json:dict(schema_version,snapshot_id,account,+2)
 
-## qs/tests/python/mxy/qs (8 files, 67.0K)
+## qs/tests/python/mxy/qs (8 files, 67.3K)
 - __init__.py | 498B 15L
 - TestPathMigrator.py | 8.3K 198L | cli; cls:_V1Paths(0m),_V2Paths(0m),+1
 - TestPaths.py | 11.6K 267L | cli; cls:TestPaths(12m)
 - TestProviderSpec.py | 6.6K 164L | cli; cls:TestProviderSpec(6m)
-- TestQsStyleAudit.py | 18.7K 431L | cli; cls:TestQsStyleAudit(8m)
+- TestQsStyleAudit.py | 19.1K 439L | cli; cls:TestQsStyleAudit(8m)
 - TestShimCleaner.py | 7.2K 145L | cli; cls:TestShimCleaner(6m)
 - TestStream.py | 8.4K 203L | cli; cls:_CamelStream(3m),_LegacySnakeStream(3m),+3
 - TestWorkspacePaths.py | 5.7K 148L | cli; cls:TestWorkspacePaths(4m)
 
-## qs/tests/python/mxy/qs/cli (6 files, 58.0K)
-- TestChatCmd.py | 14.1K 321L | cli; cls:TestChatCmd(12m)
+## qs/tests/python/mxy/qs/cli (6 files, 58.9K)
+- TestChatCmd.py | 14.9K 341L | cli; cls:TestChatCmd(13m)
 - TestMaintCmd.py | 10.1K 245L | cli; cls:TestMaintCmd(9m)
 - TestMemoryQuotaCmd.py | 5.5K 137L | cli; cls:TestMemoryQuotaCmd(6m)
 - TestQsCli.py | 6.9K 174L | cli; cls:TestQsCli(7m)
@@ -481,7 +491,7 @@ Scope: qs | Listed Files: 492 (6.49M) | Collapsed Cache Dirs: 10 (65025 files)
 - TestVlcLogReader.py | 12.3K 301L | cli; cls:TestVlcLogReader(17m)
 - TestVlcStream.py | 10.8K 256L | cli; cls:TestVlcStream(8m)
 
-## qs/tests/python/mxy/qs/takeout (12 files, 93.9K)
+## qs/tests/python/mxy/qs/takeout (12 files, 97.2K)
 - __init__.py | 593B 16L
 - TestAcquisitionGuide.py | 3.4K 90L | cli; cls:TestAcquisitionGuide(4m)
 - TestActivityCell.py | 5.5K 168L | cli; cls:TestActivityCell(5m)
@@ -491,9 +501,9 @@ Scope: qs | Listed Files: 492 (6.49M) | Collapsed Cache Dirs: 10 (65025 files)
 - TestHtmlReader.py | 9.5K 267L | cli; cls:TestHtmlReader(6m)
 - TestJsonReader.py | 3.6K 103L | cli; cls:TestJsonReader(4m)
 - TestProgressReporter.py | 14.6K 365L | cli; cls:_FlushTrackingBuffer(1m),TestProgressReporter(13m)
-- TestStreamRouter.py | 14.7K 352L | cli; cls:TestStreamRouter(11m)
+- TestStreamRouter.py | 17.1K 413L | cli; cls:TestStreamRouter(12m)
 - TestTakeoutCatalog.py | 5.4K 123L | cli; cls:TestTakeoutCatalog(8m)
-- TestTakeoutExtractor.py | 11.3K 248L | cli; cls:TestTakeoutExtractor(7m)
+- TestTakeoutExtractor.py | 12.3K 271L | cli; cls:TestTakeoutExtractor(7m)
 
 ## qs/tests/python/mxy/qs/takeout/chrome (8 files, 73.0K)
 - TestBookmarksHtmlParser.py | 7.4K 184L | cli; cls:TestBookmarksHtmlParser(7m)
@@ -535,8 +545,9 @@ Scope: qs | Listed Files: 492 (6.49M) | Collapsed Cache Dirs: 10 (65025 files)
 - TestGeminiChatMirrorStore.py | 24.4K 544L | cli; cls:TestGeminiChatMirrorStore(13m)
 - TestPrompt.py | 4.5K 119L | cli; cls:TestPrompt(5m)
 
-## qs/tests/python/mxy/qs/takeout/gemini/catalog (10 files, 111.2K)
+## qs/tests/python/mxy/qs/takeout/gemini/catalog (11 files, 120.8K)
 - TestArchetypeClassifier.py | 6.3K 159L | cli; cls:TestArchetypeClassifier(2m)
+- TestBucketClassifier.py | 9.6K 260L | cli; cls:TestBucketClassifier(7m)
 - TestChatCatalog.py | 12.7K 291L | cli; cls:TestChatCatalog(7m)
 - TestChatSearcher.py | 11.1K 255L | cli; cls:TestChatSearcher(4m)
 - TestChatSelector.py | 8.9K 214L | cli; cls:TestChatSelector(4m)
@@ -547,13 +558,13 @@ Scope: qs | Listed Files: 492 (6.49M) | Collapsed Cache Dirs: 10 (65025 files)
 - TestTitleAuditor.py | 15.3K 344L | cli; cls:TestTitleAuditor(6m)
 - TestTitleNormalizer.py | 6.7K 181L | cli; cls:TestTitleNormalizer(5m)
 
-## qs/tests/python/mxy/qs/takeout/gemini/corpus (7 files, 100.6K)
+## qs/tests/python/mxy/qs/takeout/gemini/corpus (7 files, 101.3K)
 - TestEpochArchiver.py | 11.6K 247L | cli; cls:TestEpochArchiver(8m)
 - TestLegacyMigrator.py | 8.5K 183L | cli; cls:TestLegacyMigrator(6m)
 - TestManifestBuilder.py | 14.0K 355L | cli; cls:TestManifestBuilder(9m)
 - TestMegaChatSplitter.py | 7.6K 186L | cli; cls:TestMegaChatSplitter(4m)
 - TestSprintPacker.py | 20.9K 503L | cli; cls:TestSprintPacker(10m)
-- TestStrategyChatExporter.py | 14.7K 355L | cli; cls:TestStrategyChatExporter(7m)
+- TestStrategyChatExporter.py | 15.4K 370L | cli; cls:TestStrategyChatExporter(7m)
 - TestWavePreflight.py | 23.3K 581L | cli; cls:TestWavePreflight(16m)
 
 ## qs/tests/python/mxy/qs/takeout/gemini/digest (12 files, 194.2K)
@@ -592,16 +603,24 @@ Scope: qs | Listed Files: 492 (6.49M) | Collapsed Cache Dirs: 10 (65025 files)
 - TestWeeklyGlidepathCalculator.py | 11.2K 273L | cli; cls:TestWeeklyGlidepathCalculator(10m)
 - TestWorkImpactScorer.py | 17.8K 434L | cli; cls:TestWorkImpactScorer(9m)
 
-## qs/tests/python/mxy/qs/takeout/gemini/store (9 files, 145.2K)
+## qs/tests/python/mxy/qs/takeout/gemini/store (10 files, 154.3K)
 - TestActivityParser.py | 9.7K 240L | cli; cls:TestActivityParser(6m)
 - TestChatMirrorStore.py | 19.6K 390L | cli; cls:TestChatMirrorStore(13m)
 - TestChatSyncAuditor.py | 33.0K 619L | cli; cls:TestChatSyncAuditor(17m)
 - TestDateShadowHealer.py | 16.3K 375L | cli; cls:TestDateShadowHealer(13m)
-- TestGeminiStream.py | 8.3K 209L | cli; cls:TestGeminiStream(4m)
+- TestGeminiStream.py | 10.3K 254L | cli; cls:TestGeminiStream(5m)
 - TestIntermediaryStore.py | 9.3K 228L | cli; cls:TestIntermediaryStore(6m)
 - TestJsonTurnBuilder.py | 5.3K 142L | cli; cls:TestJsonTurnBuilder(3m)
 - TestMirrorHygieneRepairer.py | 34.1K 669L | cli; cls:TestMirrorHygieneRepairer(16m)
+- TestMirrorMerger.py | 7.1K 183L | cli; cls:TestMirrorMerger(5m)
 - TestProvenanceStore.py | 9.6K 255L | cli; cls:TestProvenanceStore(5m)
+
+## qs/tests/python/mxy/qs/takeout/gemini_cfg (5 files, 28.8K)
+- TestConfigStore.py | 5.1K 128L | cli; cls:TestConfigStore(4m)
+- TestGeminiConfigStream.py | 7.1K 179L | cli; cls:TestGeminiConfigStream(5m)
+- TestGemSkillParser.py | 6.4K 153L | cli; cls:TestGemSkillParser(7m)
+- TestScheduleParser.py | 5.1K 123L | cli; cls:TestScheduleParser(6m)
+- TestTier1Store.py | 5.2K 123L | cli; cls:TestTier1Store(4m)
 
 ## qs/tests/python/mxy/qs/takeout/gmail (8 files, 71.8K)
 - TestEmailClassifier.py | 10.5K 269L | cli; cls:TestEmailClassifier(11m)

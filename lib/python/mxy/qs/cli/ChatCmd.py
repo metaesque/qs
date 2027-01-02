@@ -241,6 +241,7 @@ class ChatCmd:
         p_ren.add_argument("--json", action="store_true", dest="as_json")
 
         catalog.TitleAuditor.configureParser(c_sub)
+        catalog.BucketClassifier.configureParser(c_sub)
         corpus.StrategyChatExporter.configureParser(
             _AliasSubparsers(c_sub, {"export-hcip-chats": ("export-hcip", ("export-hcip-chats",))})
         )
@@ -582,6 +583,8 @@ class ChatCmd:
             return cls.runRename(paths, args)
         if action == "audit-titles":
             return int(catalog.TitleAuditor.runCli(paths, args))
+        if action == "classify":
+            return int(catalog.BucketClassifier.runCli(paths, args))
         if action in ("export-hcip", "export-hcip-chats"):
             return int(corpus.StrategyChatExporter.runCli(paths, args))
         raise ValueError(f"Unknown chat action: {action!r}")

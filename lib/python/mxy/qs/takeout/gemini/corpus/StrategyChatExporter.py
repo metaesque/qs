@@ -7,7 +7,7 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 from .LegacyMigrator import LegacyMigrator
 from mxy.core import workspace  # AtomicFileWriter
 from mxy.qs import privacy, takeout  # SensitivityClassifier, ProgressReporter
-from mxy.qs.takeout.gemini import catalog, digest, store  # ArchetypeClassifier, ChatCatalog, ChatSelector, DigestBundler, IntermediaryStore, TitleAuditor, TranscriptExporter
+from mxy.qs.takeout.gemini import catalog, digest, store  # ArchetypeClassifier, BucketClassifier, ChatCatalog, ChatSelector, DigestBundler, IntermediaryStore, TitleAuditor, TranscriptExporter
 
 """HCIP strategy-chat classifier and normalized 5-file transcript exporter."""
 
@@ -167,28 +167,7 @@ class StrategyChatExporter:
     @classmethod
     def stripBoilerplate(cls, prompt_md: str) -> str:
         """Strip attached packs, discovery blocks, and code fences from prompt."""
-        kept: List[str] = []
-        in_fence = in_disc = False
-        for raw_ln in (prompt_md or "").splitlines():
-            s = raw_ln.strip()
-            if not in_fence and _PACK_START_RE.match(s):
-                break
-            if _FENCE_RE.match(s):
-                in_fence = not in_fence
-                continue
-            if in_fence:
-                continue
-            if _DISC_OPEN_RE.match(s):
-                in_disc = True
-                continue
-            if in_disc:
-                if _DISC_CLOSE_RE.match(s):
-                    in_disc = False
-                continue
-            if not s or _SKIP_PROMPT_LINE_RE.match(s):
-                continue
-            kept.append(s)
-        return "\n".join(kept)
+        return catalog.BucketClassifier.stripBoilerplate(prompt_md)
 
     @classmethod
     def buildFolderSlug(cls, chat: Any) -> str:
@@ -210,97 +189,43 @@ class StrategyChatExporter:
         id8 = re.sub(r"[^a-z0-9]", "", str(chat.chat_id or "").lower())[ : 8] or "chat0000"
         return f"{ymd_tok}-{slug}-{id8}"
 
-    @classmethod
-    def _readSidecarTags(cls, paths: Optional[Any], chat_id: str) -> List[str]:
-        """Collect explicit HCIP scope tags from item_meta.json and analysis."""
-        if paths is None:
-            return []
-        hits: List[str] = []
-        a_dir = paths.chatAnalysisDir(chat_id)
-        meta_p = a_dir / "item_meta.json"
-        if meta_p.is_file():
-            try:
-                meta = json.loads(meta_p.read_text(encoding="utf-8"))
-            except (OSError, ValueError, TypeError):
-                meta = None
-            if isinstance(meta, Mapping):
-                sc = str(meta.get("scope") or "").strip().lower()
-                tags = {str(t).strip().lower() for t in (meta.get("tags") or ())}
-                if sc in ("hcip", "hcip_sim") or bool(tags & {"hcip", "hcip_sim"}):
-                    hits.append("item_meta_tag")
-        sig = catalog.TitleAuditor.readSummarySignals(paths, chat_id)
-        scopes = {str(s).strip().lower() for s in (sig.get("scopes") or ())}
-        if scopes & {"hcip", "hcip_sim"}:
-            hits.append("analysis_scope_tag")
-        return hits
-
-    @classmethod
-    def _collectSignals(
-        cls, chat: Any, paths: Optional[Any] = None
-    ) -> Tuple[List[str], List[str], bool]:
-        """Return (explicit_reasons, domain_reasons, is_other_code_project)."""
-        explicit: List[str] = []
-        domain: List[str] = []
-        title_str = str(chat.title() or "").strip()
-        raw_tags = {str(t).strip().lower() for t in (getattr(chat, "tags", None) or ())}
-        if raw_tags & {"hcip", "hcip_sim"}:
-            explicit.append("chat_tag")
-        if _HCIP_PREFIX_RE.match(title_str):
-            explicit.append("title_scope_tag")
-        explicit.extend(cls._readSidecarTags(paths, chat.chat_id))
-        saw_hcip_file = saw_other_file = saw_hcip_att = saw_prompt_dom = False
-        for turn in chat.turns:
-            for ef in getattr(turn.response, "emitted_files", None) or ():
-                s_ef = str(ef or "").strip().lstrip("./")
-                if s_ef.startswith(("hcip/", "hcip_sim/")):
-                    saw_hcip_file = True
-                elif _OTHER_CODE_PATH_RE.match(s_ef):
-                    saw_other_file = True
-            for att_name in turn.prompt.attachmentNames():
-                clean_att = _SIZE_SUFFIX_RE.sub("", str(att_name or "").strip()).lower()
-                leaf = clean_att.rsplit("/", 1)[-1]
-                if leaf.startswith("hcip") or "/hcip/" in clean_att or "/hcip_sim/" in clean_att:
-                    saw_hcip_att = True
-            if not saw_prompt_dom and _STRONG_HCIP_RE.search(
-                cls.stripBoilerplate(turn.prompt.markdown or "")
-            ):
-                saw_prompt_dom = True
-        if saw_hcip_file:
-            explicit.append("hcip_emitted_file")
-        if saw_hcip_att:
-            explicit.append("hcip_attachment")
-        if _STRONG_HCIP_RE.search(title_str):
-            domain.append("title_domain")
-        if saw_prompt_dom:
-            domain.append("prompt_domain")
-        other_code = bool(_CODE_PROJECT_PREFIX_RE.match(title_str)) or (
-            saw_other_file and not saw_hcip_file
-        )
-        return explicit, domain, other_code
+    @staticmethod
+    def _verdict(
+        selected: bool,
+        reason: str,
+        archetype: str,
+        b_meta: Mapping[str, Any],
+        match_reasons: Optional[Sequence[str]] = None,
+    ) -> Dict[str, Any]:
+        """Build a normalized StrategyChatExporter classification dict."""
+        return {
+            "selected": selected,
+            "reason": reason,
+            "archetype": archetype,
+            "match_reasons": list(match_reasons or ()),
+            "bucket": b_meta["bucket"],
+            "primary_bucket": b_meta["primary_bucket"],
+        }
 
     @staticmethod
-    def _isPrivacyAllowed(
-        chat: Any, paths: Optional[Any], max_tier: str
+    def _isSprintChat(
+        chat: Any, arch: str, sprint_ledgers: Optional[Mapping[str, Any]]
     ) -> bool:
-        """Return True when chat and all turns pass SensitivityClassifier gate."""
-        clf_cls = privacy.SensitivityClassifier
-        if clf_cls.normalizeFilter(max_tier) == clf_cls.FILTER_ALL:
-            return True
-        clf = clf_cls.fromPaths(paths) if paths is not None else clf_cls()
-        acct = str(getattr(chat, "account", "") or "")
-        turns = [
-            {
-                "prompt_markdown": str(getattr(t.prompt, "markdown", "") or ""),
-                "response_markdown": str(getattr(t.response, "markdown", "") or ""),
-            }
-            for t in (getattr(chat, "turns", None) or ())
-        ]
-        pv = clf.classifyChat(
-            {"title": str(chat.title() or ""), "account": acct, "turns": turns},
-            stream="gemini",
-            scope=acct,
+        """Return True when chat is a sprint planner or execution chat."""
+        by_chat = (sprint_ledgers or {}).get("by_chat_id") or {}
+        has_sp_turn = any(
+            bool(
+                _SPRINT_SIGNAL_RE.search(t.prompt.markdown or "")
+                or _SPRINT_SIGNAL_RE.search(t.response.markdown or "")
+            )
+            for t in chat.turns[:3]
         )
-        return bool(clf.isAllowed(pv["tier"], max_tier))
+        return (
+            arch == catalog.ArchetypeClassifier.ARCHETYPE_SPRINT
+            or bool(getattr(chat, "sprint_id", None))
+            or str(chat.chat_id).lower() in by_chat
+            or has_sp_turn
+        )
 
     @classmethod
     def classifyChat(
@@ -312,42 +237,36 @@ class StrategyChatExporter:
         max_tier: str = privacy.SensitivityClassifier.TIER_CONFIDENTIAL,
     ) -> Dict[str, Any]:
         """Classify whether chat is an eligible HCIP strategy/architecture chat."""
+        b_def = {
+            "bucket": catalog.BucketClassifier.BUCKET_PERSONAL,
+            "primary_bucket": catalog.BucketClassifier.BUCKET_PERSONAL,
+        }
         if not getattr(chat, "turns", None):
-            return {"selected": False, "reason": "empty_chat", "archetype": "dud", "match_reasons": []}
-        if not cls._isPrivacyAllowed(chat, paths, max_tier):
-            return {"selected": False, "reason": "excluded_sensitive", "archetype": "other", "match_reasons": []}
-        arch_info = catalog.ArchetypeClassifier.classifyChat(chat)
-        arch = str(arch_info["archetype"])
+            return cls._verdict(False, "empty_chat", "dud", b_def)
+        bv = catalog.BucketClassifier.classifyChat(chat, paths=paths)
+        b_meta = {"bucket": bv["bucket"], "primary_bucket": bv["primary_bucket"]}
+        clf_cls = privacy.SensitivityClassifier
+        if clf_cls.normalizeFilter(max_tier) != clf_cls.FILTER_ALL and not clf_cls.isAllowed(
+            bv["privacy_tier"], max_tier
+        ):
+            return cls._verdict(False, "excluded_sensitive", "other", b_meta)
+        arch = str(catalog.ArchetypeClassifier.classifyChat(chat)["archetype"])
         if arch in (
             catalog.ArchetypeClassifier.ARCHETYPE_WORKER,
             catalog.ArchetypeClassifier.ARCHETYPE_DUD,
         ):
-            return {"selected": False, "reason": f"excluded_{arch}", "archetype": arch, "match_reasons": []}
-        by_chat = (sprint_ledgers or {}).get("by_chat_id") or {}
-        has_sp_turn = any(
-            bool(_SPRINT_SIGNAL_RE.search(t.prompt.markdown or "") or _SPRINT_SIGNAL_RE.search(t.response.markdown or ""))
-            for t in chat.turns[ : 3]
-        )
-        is_sprint = (
-            arch == catalog.ArchetypeClassifier.ARCHETYPE_SPRINT
-            or bool(getattr(chat, "sprint_id", None))
-            or str(chat.chat_id).lower() in by_chat
-            or has_sp_turn
-        )
+            return cls._verdict(False, f"excluded_{arch}", arch, b_meta)
+        is_sprint = cls._isSprintChat(chat, arch, sprint_ledgers)
         if is_sprint and not include_sprints:
-            return {"selected": False, "reason": "excluded_sprint", "archetype": "sprint", "match_reasons": []}
-        explicit, domain, other_code = cls._collectSignals(chat, paths=paths)
-        if other_code and not explicit:
-            return {"selected": False, "reason": "non_hcip_project_scope", "archetype": arch, "match_reasons": []}
-        reasons = list(dict.fromkeys([*explicit, *domain]))
+            return cls._verdict(False, "excluded_sprint", "sprint", b_meta)
+        if bv["is_other_code_project"]:
+            return cls._verdict(False, "non_hcip_project_scope", arch, b_meta)
+        reasons = list(bv["hcip_reasons"])
         if not reasons:
-            return {"selected": False, "reason": "non_hcip", "archetype": arch, "match_reasons": []}
-        return {
-            "selected": True,
-            "reason": reasons[0],
-            "archetype": "sprint" if is_sprint else arch,
-            "match_reasons": reasons,
-        }
+            return cls._verdict(False, "non_hcip", arch, b_meta)
+        return cls._verdict(
+            True, reasons[0], "sprint" if is_sprint else arch, b_meta, reasons
+        )
 
     @staticmethod
     def _findPriorFolder(output_root: Path, chat_id: str, target_dir: Path) -> Optional[Path]:
@@ -471,6 +390,8 @@ class StrategyChatExporter:
             "schema_version": cls.SCHEMA_VERSION,
             "stream": "gemini_strategy_chat",
             "scope": "hcip",
+            "bucket": str(match_info.get("bucket") or "hcip"),
+            "primary_bucket": str(match_info.get("primary_bucket") or "hcip"),
             "chat_id": str(chat.chat_id),
             "account": str(chat.account or "default"),
             "title": str(chat.title() or "").replace("\x60", ""),

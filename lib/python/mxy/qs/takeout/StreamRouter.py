@@ -3,7 +3,7 @@
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Set
 
 from mxy.qs.streams import bash, emacs  # BashCli, EmacsCli
-from mxy.qs.takeout import chrome, contacts, gchat, gmail, myactivity  # ChromeTakeoutStream, ContactsStream, GchatStream, GmailStream, MyActivityStream
+from mxy.qs.takeout import chrome, contacts, gchat, gemini_cfg, gmail, myactivity  # ChromeTakeoutStream, ContactsStream, GchatStream, GeminiConfigStream, GmailStream, MyActivityStream
 
 
 class StreamRouter:
@@ -318,6 +318,57 @@ class StreamRouter:
             "output_rel_paths": list(dict.fromkeys(rels)),
         }
 
+    def ingestGeminiConfig(
+        self,
+        account: str,
+        newly_unpacked: Set[str],
+        remove_original: bool = True,
+        skip_ingested: bool = True,
+        dry_run: bool = False,
+        progress: Any = None,
+    ) -> Optional[Dict[str, Any]]:
+        """Auto-detect and ingest Takeout/Gemini config snapshots when present."""
+        gc_stream = gemini_cfg.GeminiConfigStream(
+            paths=self.paths, account=account
+        )
+        all_targets = gc_stream.discoverTargets(account=account)
+        if not all_targets:
+            return None
+        ingested: Set[str] = set()
+        if skip_ingested:
+            idx = gc_stream.configStore(account).loadIndex()
+            if idx is not None:
+                ingested.update(
+                    str(s) for s in (idx.get("ingested_snapshots") or ())
+                )
+        snaps = self._pendingSnaps(
+            all_targets, ingested, newly_unpacked, skip_ingested
+        )
+        if not snaps:
+            return None
+        res = gc_stream.ingest(
+            account=account,
+            snapshot_ids=snaps,
+            remove_original=remove_original,
+            skip_ingested=False,
+            dry_run=dry_run,
+            progress=progress,
+        )
+        raw = res.get("raw") or {}
+        t2 = res.get("tier2") or {}
+        totals = t2.get("totals") or {}
+        return {
+            "snapshots_ingested": snaps,
+            "novel_units": int(raw.get("novel_units", 0)),
+            "deleted_monoliths": int(raw.get("deleted_raw_files", 0)),
+            "mutations": int(raw.get("mutations_detected", 0)),
+            "entity_count": int(totals.get("entity_count", 0)),
+            "revision_count": int(totals.get("revision_count", 0)),
+            "created": int(t2.get("created", 0)),
+            "updated": int(t2.get("updated", 0)),
+            "output_rel_paths": list(res.get("output_rel_paths") or ()),
+        }
+
     @staticmethod
     def _stripReceipts(
         raw_sum: Optional[Dict[str, Any]], rels: List[str]
@@ -337,7 +388,7 @@ class StreamRouter:
         dry_run: bool = False,
         progress: Any = None,
     ) -> Dict[str, Any]:
-        """Run auto-detected Gmail, Gchat, Contacts, MyActivity, Chrome ingest."""
+        """Run auto-detected Gmail, Gchat, Contacts, MyActivity, Chrome, GeminiCfg."""
         kw = {
             "remove_original": remove_original,
             "skip_ingested": skip_ingested,
@@ -349,6 +400,7 @@ class StreamRouter:
         contacts_raw = self.ingestContacts(account, newly_unpacked, **kw)
         myact_raw = self.ingestMyActivity(account, newly_unpacked, **kw)
         chrome_raw = self.ingestChrome(account, newly_unpacked, **kw)
+        gemcfg_raw = self.ingestGeminiConfig(account, newly_unpacked, **kw)
         rels: List[str] = []
         if gmail_sum is not None and not dry_run:
             gm_idx = (
@@ -362,12 +414,14 @@ class StreamRouter:
         contacts_sum = self._stripReceipts(contacts_raw, rels)
         myact_sum = self._stripReceipts(myact_raw, rels)
         chrome_sum = self._stripReceipts(chrome_raw, rels)
+        gemcfg_sum = self._stripReceipts(gemcfg_raw, rels)
         return {
             "gmail_summary": gmail_sum,
             "gchat_summary": gchat_sum,
             "contacts_summary": contacts_sum,
             "myactivity_summary": myact_sum,
             "chrome_summary": chrome_sum,
+            "gemini_config_summary": gemcfg_sum,
             "output_rel_paths": list(dict.fromkeys(rels)),
         }
 
@@ -414,5 +468,13 @@ class StreamRouter:
                 f"Visits={ch.get('visits_added', 0)} | "
                 f"Bmks={ch.get('bookmarks_added', 0)} | "
                 f"DeletedRaw={ch.get('deleted_monoliths', 0)}"
+            )
+        gcfg = res.get("gemini_config_summary")
+        if isinstance(gcfg, Mapping):
+            lines.append(
+                f"  GeminiConfig: Entities={gcfg.get('entity_count', 0)} | "
+                f"Revs={gcfg.get('revision_count', 0)} | "
+                f"Muts={gcfg.get('mutations', 0)} | "
+                f"DeletedRaw={gcfg.get('deleted_monoliths', 0)}"
             )
         return lines

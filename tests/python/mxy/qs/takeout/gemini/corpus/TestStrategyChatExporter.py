@@ -99,7 +99,7 @@ class TestStrategyChatExporter(unittest.TestCase):
         )
 
     def test_classifyChat(self) -> None:
-        """Select HCIP strategy chats and reject workers, duds, sprints, and qs."""
+        """Select HCIP strategy chats and tag buckets across hcip, metaxy, personal."""
         exp = corpus.StrategyChatExporter
         f5 = "\x60" * 5
         c_tag = self._makeChat(
@@ -110,6 +110,7 @@ class TestStrategyChatExporter(unittest.TestCase):
         )
         v_tag = exp.classifyChat(c_tag)
         self.assertTrue(v_tag["selected"])
+        self.assertEqual(v_tag["bucket"], "hcip")
         self.assertIn("title_scope_tag", v_tag["match_reasons"])
 
         att = takeout.Attachment(
@@ -124,6 +125,7 @@ class TestStrategyChatExporter(unittest.TestCase):
         )
         v_att = exp.classifyChat(c_att)
         self.assertTrue(v_att["selected"])
+        self.assertEqual(v_att["bucket"], "hcip")
         self.assertIn("hcip_attachment", v_att["match_reasons"])
 
         c_qs = self._makeChat(
@@ -135,6 +137,7 @@ class TestStrategyChatExporter(unittest.TestCase):
         v_qs = exp.classifyChat(c_qs)
         self.assertFalse(v_qs["selected"])
         self.assertEqual(v_qs["reason"], "non_hcip_project_scope")
+        self.assertEqual(v_qs["bucket"], "metaxy:qs")
 
         c_hike = self._makeChat(
             "pers_hike_0004",
@@ -142,7 +145,9 @@ class TestStrategyChatExporter(unittest.TestCase):
             "Recommend a canyon hike.\n# METACLAW MULTI-FILE PACK\n7701 hcip\n",
             "Try Silver Falls State Park.",
         )
-        self.assertFalse(exp.classifyChat(c_hike)["selected"])
+        v_hike = exp.classifyChat(c_hike)
+        self.assertFalse(v_hike["selected"])
+        self.assertEqual(v_hike["bucket"], "personal")
 
         c_sp = self._makeChat(
             "hcip_sp_0005",
@@ -174,6 +179,8 @@ class TestStrategyChatExporter(unittest.TestCase):
         v_def = exp.classifyChat(c_taint)
         self.assertFalse(v_def["selected"])
         self.assertEqual(v_def["reason"], "excluded_sensitive")
+        self.assertEqual(v_def["bucket"], "sensitive")
+        self.assertEqual(v_def["primary_bucket"], "sensitive")
         v_all = exp.classifyChat(c_taint, max_tier="all")
         self.assertTrue(v_all["selected"])
 
@@ -222,7 +229,7 @@ class TestStrategyChatExporter(unittest.TestCase):
             self.assertTrue((ana_dir / "summary.md").is_file())
 
     def test_exportChats(self) -> None:
-        """Verify catalog export, dry-run, JSON mode, and explicit Output lines."""
+        """Verify catalog export, bucket metadata, JSON mode, and Output lines."""
         exp = corpus.StrategyChatExporter
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp).resolve() / "projects"
@@ -268,6 +275,14 @@ class TestStrategyChatExporter(unittest.TestCase):
             ):
                 self.assertTrue(needle in out, self._diag(out, needle))
             self.assertTrue("\x60" not in out, self._diag(out, "\x60", False))
+
+            meta_p = (
+                root
+                / "qs/data/hcip_chats/20261211-800-vdc-microgrid-11223344/item_meta.json"
+            )
+            meta_doc = json.loads(meta_p.read_text(encoding="utf-8"))
+            self.assertEqual(meta_doc["bucket"], "hcip")
+            self.assertEqual(meta_doc["primary_bucket"], "hcip")
 
             j_buf = io.StringIO()
             j_args = parser.parse_args(["export-hcip-chats", "--json"])

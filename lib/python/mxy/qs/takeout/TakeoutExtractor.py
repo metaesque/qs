@@ -125,6 +125,11 @@ class TakeoutExtractor:
 
             meta = TakeoutCatalog.byFolder(child.name)
             fc, tb, sm = cls._scanDirFiles(child)
+            stream_slug = (
+                "gemini_config"
+                if child.name.lower() == "gemini"
+                else (str(meta["stream"]) if meta else "unknown")
+            )
             rows.append(
                 {
                     "folder": child.name,
@@ -132,7 +137,7 @@ class TakeoutExtractor:
                     "recognized": meta is not None,
                     "data_id": str(meta["data_id"]) if meta else "",
                     "service_name": str(meta["name"]) if meta else child.name,
-                    "stream": str(meta["stream"]) if meta else "unknown",
+                    "stream": stream_slug,
                     "tier": str(meta["tier"]) if meta else "?",
                     "file_count": fc,
                     "total_bytes": tb,
@@ -297,7 +302,7 @@ class TakeoutExtractor:
         dry_run: bool,
         progress: Any,
     ) -> Dict[str, Any]:
-        """Run Gemini, Mail, and Google Chat Tier-1/Tier-2 pipelines when present."""
+        """Run Gemini, GeminiConfig, Mail, and Google Chat pipelines when present."""
         gem_stream = store.GeminiStream(paths=self.paths, account=account)
         ingested: Set[str] = set()
         if skip_ingested:
@@ -341,6 +346,7 @@ class TakeoutExtractor:
         )
         return {
             "gemini_summary": gem_sum,
+            "gemini_config_summary": sec.get("gemini_config_summary"),
             "gmail_summary": sec["gmail_summary"],
             "gchat_summary": sec["gchat_summary"],
             "output_rel_paths": list(sec["output_rel_paths"]),
@@ -446,6 +452,7 @@ class TakeoutExtractor:
         )
         active: Dict[str, Any] = {
             "gemini_summary": None,
+            "gemini_config_summary": None,
             "gmail_summary": None,
             "gchat_summary": None,
             "output_rel_paths": [],
@@ -475,6 +482,7 @@ class TakeoutExtractor:
             "snapshots_scanned": target_snaps,
             "services": svc_rows,
             "gemini_summary": active["gemini_summary"],
+            "gemini_config_summary": active.get("gemini_config_summary"),
             "gmail_summary": active["gmail_summary"],
             "gchat_summary": active["gchat_summary"],
             "output_rel_paths": all_rels,

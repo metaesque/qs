@@ -29,6 +29,7 @@ __pycache__/
 /data/stream_cas/diary/
 /data/stream_cas/dmarc/
 /data/stream_cas/gactivity/
+/data/stream_cas/gemini_config/
 /data/stream_cas/hostmon/
 /data/stream_cas/journal/
 /data/stream/
@@ -37,6 +38,7 @@ __pycache__/
 /data/stream/diary/
 /data/stream/dmarc/
 /data/stream/gactivity/
+/data/stream/gemini_config/
 /data/stream/hostmon/
 /data/stream/journal/
 /data/daily/

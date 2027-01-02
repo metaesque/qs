@@ -41,7 +41,7 @@ class TestTakeoutExtractor(unittest.TestCase):
 
     @staticmethod
     def _buildArchive(dl_dir: Path) -> Path:
-        """Build a multi-service Takeout .tgz with Gchat, Mail, Activity, Health."""
+        """Build a multi-service Takeout .tgz with Gchat, Mail, Gemini, Health."""
         tgz = dl_dir / "takeout-20261219T100000Z-001.tgz"
         members = {
             "Takeout/Google Chat/Users/User 1/user_info.json": json.dumps(
@@ -74,6 +74,13 @@ class TestTakeoutExtractor(unittest.TestCase):
                 b"From: bob@example.com\nTo: operator@example.com\n"
                 b"Subject: Test\nMessage-ID: <t1@example.com>\n\nHello.\n\n"
             ),
+            "Takeout/Gemini/Gems/hcip_peer.json": json.dumps(
+                {
+                    "id": "hcip_peer",
+                    "name": "HCIP Peer",
+                    "instructions": "Be direct and check math.",
+                }
+            ).encode("utf-8"),
             "Takeout/My Activity/Gemini Apps/MyActivity.json": json.dumps(
                 [
                     {
@@ -98,9 +105,11 @@ class TestTakeoutExtractor(unittest.TestCase):
         return tgz
 
     def test_classifyServices(self) -> None:
-        """Recognize cataloged Takeout folders and split Gemini vs My Activity."""
+        """Recognize cataloged Takeout folders and split Gemini vs Gemini Apps."""
         with tempfile.TemporaryDirectory() as tmp:
             t_dir = Path(tmp).resolve() / "Takeout"
+            (t_dir / "Gemini" / "Gems").mkdir(parents=True)
+            (t_dir / "Gemini" / "Gems" / "g1.json").write_text("{}", encoding="utf-8")
             (t_dir / "My Activity" / "Gemini Apps").mkdir(parents=True)
             (t_dir / "My Activity" / "Gemini Apps" / "MyActivity.json").write_text("[]", encoding="utf-8")
             (t_dir / "My Activity" / "Search").mkdir(parents=True)
@@ -112,7 +121,10 @@ class TestTakeoutExtractor(unittest.TestCase):
 
             rows = takeout.TakeoutExtractor.classifyServices(t_dir)
             by_stream = {r["stream"]: r for r in rows}
+            self.assertIn("gemini_config", by_stream)
+            self.assertEqual(by_stream["gemini_config"]["folder"], "Gemini")
             self.assertIn("gemini", by_stream)
+            self.assertEqual(by_stream["gemini"]["folder"], "My Activity/Gemini Apps")
             self.assertIn("gactivity", by_stream)
             self.assertIn("health", by_stream)
             self.assertEqual(by_stream["health"]["data_id"], "fitbit")
@@ -120,7 +132,7 @@ class TestTakeoutExtractor(unittest.TestCase):
             self.assertFalse(by_stream["unknown"]["recognized"])
 
     def test_extractDownloads(self) -> None:
-        """Unpack multi-service archive, preserve Gchat Users, CAS-link, deposit Tier-1."""
+        """Unpack multi-service archive, ingest GeminiConfig, CAS-link, deposit Tier-1."""
         with tempfile.TemporaryDirectory() as tmp:
             paths = self._makePaths(tmp)
             dl_dir = Path(tmp).resolve() / "Downloads"
@@ -138,11 +150,22 @@ class TestTakeoutExtractor(unittest.TestCase):
             self.assertEqual(res["archive_groups_found"], 1)
             self.assertEqual(res["snapshots_scanned"], ["20261219-100000"])
             self.assertIsNotNone(res["gemini_summary"])
+            self.assertIsNotNone(res["gemini_config_summary"])
+            self.assertEqual(res["gemini_config_summary"]["entity_count"], 1)
             self.assertIsNotNone(res["gmail_summary"])
             self.assertIsNotNone(res["gchat_summary"])
 
             streams_seen = {s["stream"] for s in res["services"]}
-            for slug in ("gchat", "gmail", "gemini", "gactivity", "health", "location", "keep"):
+            for slug in (
+                "gchat",
+                "gmail",
+                "gemini",
+                "gemini_config",
+                "gactivity",
+                "health",
+                "location",
+                "keep",
+            ):
                 self.assertIn(slug, streams_seen)
 
             t_dir = paths.takeoutDir("operator@example.com", "20261219-100000")
@@ -236,7 +259,7 @@ class TestTakeoutExtractor(unittest.TestCase):
             self.assertEqual(rc, 0)
             payload = json.loads(buf.getvalue())
             self.assertEqual(payload["archive_groups_found"], 1)
-            self.assertGreaterEqual(len(payload["services"]), 5)
+            self.assertGreaterEqual(len(payload["services"]), 6)
 
     def test_flow_export(self) -> None:
         """Verify PEP 549 package export unwraps TakeoutExtractor cleanly."""

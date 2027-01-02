@@ -24,8 +24,9 @@ include ../.Makefile.inherit
 	hostmon-ingest hostmon-stats \
 	dmarc-ingest dmarc-audit dmarc-stats \
 	pilot-chat pilot-chat-preflight synthesize chats-queue \
-	chats-queue-summaries chats-queue-details export-hcip-chats \
+	chats-queue-summaries chats-queue-details classify-chats export-hcip-chats \
 	gemini-ingest gemini-stats gemini-list gemini-bundle gemini-audit \
+	gemini-config-ingest gemini-config-stats \
 	transcript gemini-transcript gemini-debloat chats-index gemini-quota
 
 daily: ## Build privacy-gated (max-tier personal) per-day cross-stream HTML timelines
@@ -329,6 +330,9 @@ chats-queue-summaries: ## Export Layer-A summaries-only meta-chat queue and SPRI
 chats-queue-details: ## Export Layer-B details-only meta-chat queue and SPRINT waves
 	@$(PYTHON) "$(PROJECT_DIR)/bin/qs.py" maint export-queue --details-only
 
+classify-chats: ## Audit 4-bucket chat classification across hcip, metaxy, personal, sensitive
+	@$(PYTHON) "$(PROJECT_DIR)/bin/qs.py" chat classify
+
 export-hcip-chats: ## Export tagged HCIP strategy chats into normalized 5-file transcript folders
 	@$(PYTHON) "$(PROJECT_DIR)/bin/qs.py" chat export-hcip
 
@@ -337,6 +341,12 @@ gemini-ingest: ## Archive Takeout Gemini Apps media into CAS and build Tier-2 ch
 
 gemini-stats: ## Print warm cached chat, provider, turn, and canvas, and CAS statistics
 	@$(PYTHON) "$(PROJECT_DIR)/bin/qs.py" chat stats
+
+gemini-config-ingest: ## Compact Takeout/Gemini Gems, Skills, and Schedules into Tier-1/Tier-2
+	@$(PYTHON) "$(PROJECT_DIR)/bin/qs.py" stream build gemini_config
+
+gemini-config-stats: ## Print Takeout/Gemini config Tier-1 pack-shard and Tier-2 revision stats
+	@$(PYTHON) "$(PROJECT_DIR)/bin/qs.py" stream stats gemini_config
 
 gemini-list: list ## Backward-compatible alias for list
 

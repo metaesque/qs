@@ -105,9 +105,12 @@ Auto-generated Zero-CWD CLI and Make target index for qs.
 - **make -C qs chats-queue** - Export 2-turn Carbon High meta-chat queue manifest JSON
 - **make -C qs chats-queue-summaries** - Export Layer-A summaries-only meta-chat queue and SPRINT waves
 - **make -C qs chats-queue-details** - Export Layer-B details-only meta-chat queue and SPRINT waves
+- **make -C qs classify-chats** - Audit 4-bucket chat classification across hcip, metaxy, personal, sensitive
 - **make -C qs export-hcip-chats** - Export tagged HCIP strategy chats into normalized 5-file transcript folders
 - **make -C qs gemini-ingest** - Archive Takeout Gemini Apps media into CAS and build Tier-2 chats/days
 - **make -C qs gemini-stats** - Print warm cached chat, provider, turn, and canvas, and CAS statistics
+- **make -C qs gemini-config-ingest** - Compact Takeout/Gemini Gems, Skills, and Schedules into Tier-1/Tier-2
+- **make -C qs gemini-config-stats** - Print Takeout/Gemini config Tier-1 pack-shard and Tier-2 revision stats
 - **make -C qs gemini-list** - Backward-compatible alias for list
 - **make -C qs gemini-bundle** - Emit compressed Markdown chat meta-analysis bundle
 - **make -C qs gemini-audit** - Backward-compatible alias for sync-audit

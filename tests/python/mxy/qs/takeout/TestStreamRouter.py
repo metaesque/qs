@@ -162,6 +162,36 @@ class TestStreamRouter(unittest.TestCase):
             encoding="utf-8",
         )
 
+    @staticmethod
+    def _seedGeminiConfig(paths: qs.Paths, account: str, snap: str) -> None:
+        """Write minimal Takeout/Gemini Gems and Scheduled Actions files."""
+        g_dir = paths.takeoutDir(account, snap) / "Gemini"
+        (g_dir / "Gems").mkdir(parents=True, exist_ok=True)
+        (g_dir / "Scheduled Actions").mkdir(parents=True, exist_ok=True)
+        (g_dir / "Gems" / "hcip.json").write_text(
+            json.dumps(
+                {
+                    "id": "hcip_peer",
+                    "name": "HCIP Peer",
+                    "instructions": "Verify 800 VDC and Venlo heat balance.",
+                }
+            ),
+            encoding="utf-8",
+        )
+        (g_dir / "Scheduled Actions" / "brief.json").write_text(
+            json.dumps(
+                [
+                    {
+                        "id": "daily_brief",
+                        "title": "Daily Brief",
+                        "cadence": "daily",
+                        "prompt": "Summarize HCIP tasks.",
+                    }
+                ]
+            ),
+            encoding="utf-8",
+        )
+
     def test_registerHostClis(self) -> None:
         """Verify registerHostClis mounts bash and emacs CLI subcommands."""
         parser = argparse.ArgumentParser()
@@ -277,8 +307,30 @@ class TestStreamRouter(unittest.TestCase):
             self.assertEqual(ch["deleted_monoliths"], 2)
             self.assertIsNone(router.ingestChrome("operator@example.com", set()))
 
+    def test_ingestGeminiConfig(self) -> None:
+        """Verify ingestGeminiConfig compacts Takeout/Gemini and skips rerun."""
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = self._makePaths(tmp)
+            router = takeout.StreamRouter(paths)
+            self.assertIsNone(
+                router.ingestGeminiConfig("operator@example.com", set())
+            )
+            self._seedGeminiConfig(
+                paths, "operator@example.com", "20261218-100000"
+            )
+            gc = router.ingestGeminiConfig(
+                "operator@example.com", {"20261218-100000"}
+            )
+            assert gc is not None
+            self.assertEqual(gc["entity_count"], 2)
+            self.assertEqual(gc["revision_count"], 2)
+            self.assertEqual(gc["deleted_monoliths"], 2)
+            self.assertIsNone(
+                router.ingestGeminiConfig("operator@example.com", set())
+            )
+
     def test_ingestSecondary(self) -> None:
-        """Verify ingestSecondary ingests Mail, Gchat, Contacts, MyActivity, Chrome."""
+        """Verify ingestSecondary ingests all 6 secondary Takeout streams."""
         with tempfile.TemporaryDirectory() as tmp:
             paths = self._makePaths(tmp)
             self._seedMail(paths, "operator@example.com", "20261218-100000")
@@ -286,6 +338,7 @@ class TestStreamRouter(unittest.TestCase):
             self._seedContacts(paths, "operator@example.com", "20261218-100000")
             self._seedMyActivity(paths, "operator@example.com", "20261218-100000")
             self._seedChrome(paths, "operator@example.com", "20261218-100000")
+            self._seedGeminiConfig(paths, "operator@example.com", "20261218-100000")
             router = takeout.StreamRouter(paths)
             sec = router.ingestSecondary(
                 "operator@example.com", {"20261218-100000"}
@@ -295,10 +348,11 @@ class TestStreamRouter(unittest.TestCase):
             self.assertIsNotNone(sec["contacts_summary"])
             self.assertIsNotNone(sec["myactivity_summary"])
             self.assertIsNotNone(sec["chrome_summary"])
-            self.assertGreaterEqual(len(sec["output_rel_paths"]), 5)
+            self.assertIsNotNone(sec["gemini_config_summary"])
+            self.assertGreaterEqual(len(sec["output_rel_paths"]), 6)
 
     def test_formatLines(self) -> None:
-        """Verify formatLines renders <=80-col lines for all 5 Takeout streams."""
+        """Verify formatLines renders <=80-col lines for all 6 Takeout streams."""
         lines = takeout.StreamRouter.formatLines(
             {
                 "gmail_summary": {
@@ -331,14 +385,21 @@ class TestStreamRouter(unittest.TestCase):
                     "bookmarks_added": 12,
                     "deleted_monoliths": 4,
                 },
+                "gemini_config_summary": {
+                    "entity_count": 5,
+                    "revision_count": 7,
+                    "mutations": 2,
+                    "deleted_monoliths": 4,
+                },
             }
         )
-        self.assertEqual(len(lines), 5)
+        self.assertEqual(len(lines), 6)
         self.assertTrue("Gmail:" in lines[0])
         self.assertTrue("Gchat:" in lines[1])
         self.assertTrue("Contacts:" in lines[2])
         self.assertTrue("MyActivity:" in lines[3])
         self.assertTrue("Chrome:" in lines[4])
+        self.assertTrue("GeminiConfig:" in lines[5])
         for ln in lines:
             self.assertLessEqual(len(ln), 80, ln)
 

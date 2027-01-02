@@ -16,13 +16,15 @@ Agents modifying qs MUST enforce these project-specific invariants:
   ChromeTakeoutCli, ChromeTakeoutStream, Tier1Store, TimelineStore,
   VisitUnifier), takeout/contacts/ (ContactMerger, ContactsCli, ContactsStream,
   PersonDirectory, SidecarArchiver, Tier1Store, TreeStore, VcardParser),
-  takeout/gchat/, takeout/gmail/, takeout/myactivity/ (ActivityNormalizer,
-  MyActivityCli, MyActivityStream, ProductSubdirScanner, SidecarArchiver,
-  Tier1Store, TimelineStore), and the six 5-to-12-file takeout/gemini/
-  subpackages (model, store, catalog, digest, corpus, and quota) with
-  PackageExports leaf __init__.py loaders only, mirrored 1:1 by Test*.py suites
-  under qs/tests/python/mxy/qs/. Never add __init__.py to lib/, lib/python/,
-  wmc/, tests/, tests/python/, or tests/python/mxy/.
+  takeout/gchat/, takeout/gemini_cfg/ (ConfigStore, GemSkillParser,
+  GeminiConfigStream, ScheduleParser, Tier1Store), takeout/gmail/,
+  takeout/myactivity/ (ActivityNormalizer, MyActivityCli, MyActivityStream,
+  ProductSubdirScanner, SidecarArchiver, Tier1Store, TimelineStore), and the
+  six 5-to-12-file takeout/gemini/ subpackages (model, store including
+  MirrorMerger, catalog including BucketClassifier, digest, corpus, and quota)
+  with PackageExports leaf __init__.py loaders only, mirrored 1:1 by Test*.py
+  suites under qs/tests/python/mxy/qs/. Never add __init__.py to lib/,
+  lib/python/, wmc/, tests/, tests/python/, or tests/python/mxy/.
 - **Clean 7-Command CLI & Dynamic Stream Discovery:** Route all new CLI
   functionality through mxy.qs.cli.QsCli (qs/bin/qs.py) under the 7 clean
   noun/verb commands (get, stream, daily, chat, memory, quota, maint) while
@@ -74,10 +76,11 @@ Agents modifying qs MUST enforce these project-specific invariants:
   under qs/tests/, and governance docs under qs/docs/. Keep personal Takeout
   exports, qs/data/raw/host, qs/data/raw/hostmon/, CAS symlinks, stream_cas
   shards (including qs/data/stream_cas/chrome_takeout/,
-  qs/data/stream_cas/contacts/, qs/data/stream_cas/gactivity/, and
-  qs/data/stream_cas/hostmon/), qs/data/stream/ (including
-  qs/data/stream/chrome_takeout/, qs/data/stream/contacts/,
-  qs/data/stream/gactivity/, and qs/data/stream/hostmon/), generated HTML
+  qs/data/stream_cas/contacts/, qs/data/stream_cas/gactivity/,
+  qs/data/stream_cas/gemini_config/, and qs/data/stream_cas/hostmon/),
+  qs/data/stream/ (including qs/data/stream/chrome_takeout/,
+  qs/data/stream/contacts/, qs/data/stream/gactivity/,
+  qs/data/stream/gemini_config/, and qs/data/stream/hostmon/), generated HTML
   timelines under qs/data/daily/, mirrors, provenance ledgers, memory stores,
   CLI bundles, and staged portal artifacts gitignored under qs/data/, and keep
   personal privacy rules outside Git at ~/.config/wmc/qs/privacy.json.

@@ -19,7 +19,7 @@ for _cand in (
 
 from mxy import qs  # noqa: E402  # Paths
 from mxy.qs import takeout  # noqa: E402  # ProgressReporter
-from mxy.qs.takeout.gemini import store  # noqa: E402  # GeminiStream, IntermediaryStore
+from mxy.qs.takeout.gemini import model, store  # noqa: E402  # Chat, Prompt, Response, Turn, ChatSyncAuditor, GeminiStream, IntermediaryStore
 
 _LT = "\x3c"
 _GT = "\x3e"
@@ -203,6 +203,51 @@ class TestGeminiStream(unittest.TestCase):
             self.assertEqual(r2["turns_added"], 1)
             self.assertTrue((s2_dir / "MyActivity.json").is_file())
             self.assertTrue((s2_dir / "MyActivity.manifest.json.gz").is_file())
+
+    def test_ingest_mirror(self) -> None:
+        """Union-merge historical Takeout turns without clobbering ChatX mirror."""
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = self._seedWorkspace(tmp)
+            m_dir = paths.chatMirrorsDir("wade") / "c01"
+            f5 = "\x60" * 5
+            rich_md = (
+                "Rich local ChatX reply with full code capture.\n\n"
+                f"{f5}text\n[FILE:qs/lib/sample.py]\nval = 42\n[/FILE:qs/lib/sample.py]\n{f5}"
+            )
+            m_turn = model.Turn(
+                chat_id="c01",
+                timestamp_iso="2026-12-02T00:30:00Z",
+                timestamp_utc="2026-12-02T00:30:00Z",
+                timestamp_epoch=1796171400.0,
+                date_ymd="2026-12-02",
+                prompt=model.Prompt("Follow up"),
+                response=model.Response(rich_md),
+                turn_index=2,
+                capture_source="gemx_live",
+            )
+            m_chat = model.Chat(
+                chat_id="c01",
+                account="wade",
+                title="Mirror Rich Spec Review",
+                turns=[m_turn],
+                capture_source="gemx_live",
+            )
+            store.ChatSyncAuditor.syncMirrorDir(m_dir, m_chat)
+
+            stream = store.GeminiStream(paths=paths, account="wade")
+            res = stream.ingest(archive_files=False)
+            self.assertEqual(res["chats_created"], 1)
+            loaded = stream.intermediaryStore("wade").loadChat("c01")
+            assert loaded is not None
+            self.assertEqual(len(loaded.turns), 2)
+            by_prompt = {t.prompt.markdown.strip(): t for t in loaded.turns}
+            self.assertIn("Follow up", by_prompt)
+            self.assertTrue(
+                "Rich local ChatX reply" in by_prompt["Follow up"].response.markdown
+            )
+            self.assertIn(
+                "qs/lib/sample.py", by_prompt["Follow up"].response.emitted_files
+            )
 
 
 if __name__ == "__main__":

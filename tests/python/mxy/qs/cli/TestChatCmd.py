@@ -80,7 +80,7 @@ class TestChatCmd(unittest.TestCase):
         return paths
 
     def test_configureParser(self) -> None:
-        """Register all 14 qs chat subcommands including ls, html, and rename."""
+        """Register all 15 qs chat subcommands including classify and rename."""
         parser = argparse.ArgumentParser()
         sub = parser.add_subparsers(dest="cmd")
         cli.ChatCmd.configureParser(sub)
@@ -98,6 +98,7 @@ class TestChatCmd(unittest.TestCase):
             (["chat", "index", "--json"], "index"),
             (["chat", "rename", "chat01", "New", "Title"], "rename"),
             (["chat", "audit-titles"], "audit-titles"),
+            (["chat", "classify", "--json"], "classify"),
             (["chat", "export-hcip"], "export-hcip"),
         ):
             ns = parser.parse_args(argv)
@@ -310,6 +311,25 @@ class TestChatCmd(unittest.TestCase):
             self.assertEqual(rc2, 0)
             self.assertTrue(custom_out.is_file())
             self.assertEqual(json.loads(buf2.getvalue())["chat_id"], "direct01")
+
+    def test_runCli_classify(self) -> None:
+        """Dispatch qs chat classify audit and emit 4-bucket JSON summary."""
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = self._seedWorkspace(tmp)
+            parser = argparse.ArgumentParser()
+            cli.ChatCmd.configureParser(parser.add_subparsers(dest="cmd"))
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                rc = cli.ChatCmd.runCli(
+                    paths,
+                    parser.parse_args(
+                        ["chat", "classify", "--account", "wade", "--json"]
+                    ),
+                )
+            self.assertEqual(rc, 0)
+            payload = json.loads(buf.getvalue())
+            self.assertEqual(payload["total_chats"], 1)
+            self.assertIn("primary_counts", payload)
 
     def test_flow_export(self) -> None:
         """Verify PEP 549 package export unwraps ChatCmd cleanly."""

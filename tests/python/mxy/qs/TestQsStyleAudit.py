@@ -21,7 +21,7 @@ for _cand in (
 
 from mxy import qs  # noqa: E402
 from mxy.qs import cli, daily, memory, privacy, proto, streams, takeout, web  # noqa: E402
-from mxy.qs.takeout import gchat, gemini  # noqa: E402
+from mxy.qs.takeout import gchat, gemini, gemini_cfg  # noqa: E402
 from mxy.qs.takeout.gemini import catalog, corpus, digest, model, quota, store  # noqa: E402
 
 
@@ -93,6 +93,11 @@ class TestQsStyleAudit(unittest.TestCase):
         (gchat, "ThreadStitcher"),
         (gchat, "ThreadStore"),
         (gchat, "Tier1Store"),
+        (gemini_cfg, "ConfigStore"),
+        (gemini_cfg, "GemSkillParser"),
+        (gemini_cfg, "GeminiConfigStream"),
+        (gemini_cfg, "ScheduleParser"),
+        (gemini_cfg, "Tier1Store"),
         (model, "Prompt"),
         (model, "Response"),
         (model, "Turn"),
@@ -106,7 +111,9 @@ class TestQsStyleAudit(unittest.TestCase):
         (store, "ChatMirrorStore"),
         (store, "GeminiStream"),
         (store, "ActivityParser"),
+        (store, "MirrorMerger"),
         (catalog, "ArchetypeClassifier"),
+        (catalog, "BucketClassifier"),
         (catalog, "RawHeaderExtractor"),
         (catalog, "HeaderCache"),
         (catalog, "ChatCatalog"),
@@ -344,7 +351,8 @@ class TestQsStyleAudit(unittest.TestCase):
             Path("."), Path("cli"), Path("daily"), Path("memory"),
             Path("privacy"), Path("proto"), Path("streams"),
             Path("streams/bash"), Path("streams/emacs"), Path("web"),
-            Path("takeout"), Path("takeout/gchat"), Path("takeout/gemini"),
+            Path("takeout"), Path("takeout/gchat"), Path("takeout/gemini_cfg"),
+            Path("takeout/gemini"),
             *(Path(f"takeout/gemini/{name}") for name, _p in self.GEMINI_SUBPACKAGES),
         )
         missing_mirrors: List[str] = []

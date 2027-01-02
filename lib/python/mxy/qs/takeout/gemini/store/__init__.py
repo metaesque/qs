@@ -10,7 +10,7 @@ __path__ = pkgutil.extend_path(__path__, __name__)
 _BASE_ALL, _BASE_GETATTR, _BASE_DIR = workspace.PackageExports.bindPackage(
     __name__, __path__, globals(), eager=False
 )
-__all__ = sorted({*_BASE_ALL, "MirrorStore"})
+__all__ = sorted({*_BASE_ALL, "MirrorMerger", "MirrorStore"})
 
 
 def __getattr__(name: str) -> Any:
@@ -22,4 +22,4 @@ def __getattr__(name: str) -> Any:
 
 def __dir__() -> List[str]:
     """Return sorted export names including re-exported MirrorStore."""
-    return sorted({*_BASE_DIR(), "MirrorStore"})
+    return sorted({*_BASE_DIR(), "MirrorMerger", "MirrorStore"})
