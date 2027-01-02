@@ -12,6 +12,7 @@ Auto-generated Zero-CWD CLI and Make target index for qs.
 - **make -C qs stream-build** - Build Tier-2 ledgers across all dynamically registered QS streams
 - **make -C qs stream-stats** - Print Tier-2 day, event, and scope stats across all QS streams
 - **make -C qs takeout-catalog** - Print the 60-service Google Takeout catalog and WMH priority tiers
+- **make -C qs takeout-accounts** - List Chrome profiles, display names, and /u/N Google Takeout slots
 - **make -C qs audit-privacy** - Audit unclassified scopes, media dirs, and domains across Tier-2 streams
 - **make -C qs list** - List archived chats newest-first in compact =80-column layout
 - **make -C qs list-%** (pattern) - List archived chats filtered by LLM provider (e.g. list-claude, list-chatgpt)

@@ -71,6 +71,8 @@ __pycache__/
 /data/sprints/SPRINT_ENGINE_AUDIT.md
 
 # Option-B Local Shadow & Stage-4 OPSEC Rules
+/accounts.json
+/data/accounts.json
 /data/local
 /data/local/
 

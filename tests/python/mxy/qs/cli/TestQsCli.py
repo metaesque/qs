@@ -69,6 +69,22 @@ class TestQsCli(unittest.TestCase):
             ("clean", ["--projects-root", "/tmp/p", "get", "takeout", "--dry-run"]),
         )
         self.assertEqual(
+            norm(["takeout", "accounts", "--json"]),
+            ("clean", ["get", "accounts", "--json"]),
+        )
+        self.assertEqual(
+            norm(["takeout", "request", "-a", "wade@holst.ca", "-s", "A"]),
+            ("clean", ["get", "request", "-a", "wade@holst.ca", "-s", "A"]),
+        )
+        self.assertEqual(
+            norm(["gt", "ac", "--json"]),
+            ("clean", ["get", "accounts", "--json"]),
+        )
+        self.assertEqual(
+            norm(["gt", "rq", "-a", "metawade@gmail.com", "-s", "gmail"]),
+            ("clean", ["get", "request", "-a", "metawade@gmail.com", "-s", "gmail"]),
+        )
+        self.assertEqual(
             norm(["quota", "--days", "7", "--by-chat"]),
             ("clean", ["quota", "status", "--days", "7", "--by-chat"]),
         )
@@ -116,6 +132,92 @@ class TestQsCli(unittest.TestCase):
                     rc = cli.QsCli.main(argv)
                 self.assertEqual(rc, 0, argv)
                 self.assertIn(expected_key, json.loads(buf.getvalue()), argv)
+
+    def test_main_takeout(self) -> None:
+        """Execute takeout accounts/request and gt ac/rq aliases end-to-end."""
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp).resolve()
+            root = self._makeWorkspace(tmp)
+            root_s = str(root)
+            chrome_dir = (base / "Chrome").resolve()
+            (chrome_dir / "Default").mkdir(parents=True, exist_ok=True)
+            (chrome_dir / "Local State").write_text(
+                json.dumps(
+                    {
+                        "profile": {
+                            "info_cache": {
+                                "Default": {
+                                    "name": "Personal",
+                                    "user_name": "metawade@gmail.com",
+                                }
+                            }
+                        }
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (chrome_dir / "Default" / "Preferences").write_text(
+                json.dumps(
+                    {
+                        "account_info": [
+                            {"email": "metawade@gmail.com"},
+                            {"email": "wade@holst.ca"},
+                        ]
+                    }
+                ),
+                encoding="utf-8",
+            )
+            cfg_path = (base / "accounts.json").resolve()
+            cfg_path.write_text("{}", encoding="utf-8")
+
+            for prefix in (["takeout", "accounts"], ["gt", "ac"]):
+                buf_a = io.StringIO()
+                rc_a = cli.QsCli.main(
+                    [
+                        "--projects-root",
+                        root_s,
+                        *prefix,
+                        "--chrome-dir",
+                        str(chrome_dir),
+                        "--config",
+                        str(cfg_path),
+                        "--json",
+                    ],
+                    out_stream=buf_a,
+                )
+                self.assertEqual(rc_a, 0, prefix)
+                self.assertEqual(json.loads(buf_a.getvalue())["count"], 2)
+
+            for prefix in (["takeout", "request"], ["gt", "rq"]):
+                buf_r = io.StringIO()
+                rc_r = cli.QsCli.main(
+                    [
+                        "--projects-root",
+                        root_s,
+                        *prefix,
+                        "--account",
+                        "wade@holst.ca",
+                        "--services",
+                        "gmail,contacts",
+                        "--chrome-dir",
+                        str(chrome_dir),
+                        "--config",
+                        str(cfg_path),
+                        "--json",
+                    ],
+                    out_stream=buf_r,
+                )
+                self.assertEqual(rc_r, 0, prefix)
+                parsed_r = json.loads(buf_r.getvalue())
+                self.assertEqual(parsed_r["authuser_slot"], 1)
+                self.assertEqual(
+                    parsed_r["takeout_url"], "https://takeout.google.com/u/1/"
+                )
+
+            help_buf = io.StringIO()
+            rc_h = cli.QsCli.main(["takeout", "--help"], out_stream=help_buf)
+            self.assertEqual(rc_h, 0)
+            self.assertTrue("accounts|ac" in help_buf.getvalue())
 
     def test_main_legacy(self) -> None:
         """Execute deprecated flat commands and 'takeout get' alias cleanly."""

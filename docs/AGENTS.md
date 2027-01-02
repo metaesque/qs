@@ -5,13 +5,14 @@ Agents modifying qs MUST enforce these project-specific invariants:
 - **PEP 420 Namespace, Leaf Exports, & 1:1 Test Parity:** Keep one class per
   file under qs/lib/python/mxy/qs/ across root (PathMigrator, Paths,
   ProviderSpec, ShimCleaner, Stream), cli/ (ChatCmd, HelpFormatter, MaintCmd,
-  MemoryQuotaCmd, QsCli, ShellRepl, StreamCmd, StreamRegistry), daily/
-  (DailyHtmlRenderer, DailyTimelineCli, DayTimelineLoader), diary/, memory/,
-  privacy/ (PrivacyAuditor, SensitivityClassifier), proto/, streams/
+  MemoryQuotaCmd, QsCli, ShellRepl, StreamCmd, StreamRegistry, TakeoutCmd),
+  daily/ (DailyHtmlRenderer, DailyTimelineCli, DayTimelineLoader), diary/,
+  memory/, privacy/ (PrivacyAuditor, SensitivityClassifier), proto/, streams/
   (BaseStreamCli, BaseTier1Store, BaseTimelineStore, HostLayout, HostStream),
-  streams/bash/, streams/chrome/, streams/dmarc/, streams/emacs/, streams/food/,
-  streams/hostmon/, streams/journal/, streams/vlc/, web/, takeout/ (including
-  AcquisitionGuide, StreamRouter, TakeoutCatalog, TakeoutExtractor),
+  streams/bash/, streams/chrome/, streams/dmarc/, streams/emacs/,
+  streams/food/, streams/hostmon/, streams/journal/, streams/vlc/, web/,
+  takeout/ (including AcquisitionGuide, ArchiveImporter, ChromeAccountResolver,
+  StreamRouter, TakeoutCatalog, TakeoutExtractor, TakeoutRequestPlanner),
   takeout/tier1/, takeout/chrome/ (BookmarksHtmlParser, ChromeHistoryStreamer,
   ChromeMetaParser, ChromeTakeoutCli, ChromeTakeoutStream, Tier1Store,
   TimelineStore, VisitUnifier), takeout/contacts/ (ContactMerger, ContactsCli,
@@ -26,14 +27,22 @@ Agents modifying qs MUST enforce these project-specific invariants:
   quota) with PackageExports leaf __init__.py loaders only, mirrored 1:1 by
   Test*.py suites under qs/tests/python/mxy/qs/. Never add __init__.py to lib/,
   lib/python/, wmc/, tests/, tests/python/, or tests/python/mxy/.
-- **dnd-Style 7-Category CLI, Interactive REPL, & Dynamic Discovery:** Route CLI
-  commands through mxy.qs.cli.QsCli (qs/bin/mqs and qs/bin/qs.py) across the 7
-  categorized noun/verb families (get|gt, stream|st, daily|dl, chat|ch,
+- **dnd-Style 7-Category CLI, Interactive REPL, & Dynamic Discovery:** Route
+  CLI commands through mxy.qs.cli.QsCli (qs/bin/mqs and qs/bin/qs.py) across
+  the 7 categorized noun/verb families (get|gt, stream|st, daily|dl, chat|ch,
   memory|mm, quota|qt, maint|mt) plus shell|sh (mxy.qs.cli.ShellRepl) while
-  preserving hidden legacy compatibility in QsCli and qs/bin/qs_takeout.py.
-  Format --help, -h, and helpsh via mxy.qs.cli.HelpFormatter with column-28
-  aligned descriptions and zero ASCII tree glyphs, and discover concrete
-  mxy.qs.Stream plugins dynamically via mxy.qs.cli.StreamRegistry.
+  preserving takeout {accounts,request,get} routing via TakeoutCmd and hidden
+  legacy compatibility in QsCli and qs/bin/qs_takeout.py. Format --help, -h,
+  and helpsh via mxy.qs.cli.HelpFormatter with column-28 aligned descriptions
+  and zero ASCII tree glyphs, and discover concrete mxy.qs.Stream plugins
+  dynamically via mxy.qs.cli.StreamRegistry.
+- **Chrome Profile /u/N Resolution & Takeout Requester:** Map Google emails
+  and aliases to Chrome profile directories and /u/{slot}/ Takeout URLs via
+  mxy.qs.takeout.ChromeAccountResolver (reading Chrome Local State and
+  per-profile Preferences merged with optional git-isolated overrides at
+  $METAXY_ROOT/local/config/accounts.json), and validate 60-service Takeout
+  requests, launch authenticated --profile-directory windows, or drive CDP/DOM
+  checkboxes with JS and bookmarklet fallbacks via TakeoutRequestPlanner.
 - **HCIP 5-File Chat Synthesis & Sensitivity Quarantine:** Filter classified
   hcip chats and chain non-truncated Layer-A and Layer-B 5-file synthesis waves
   via mqs chat hcip-waves (HcipWaveChainer, HcipWaveEmitter, and
@@ -58,13 +67,14 @@ Agents modifying qs MUST enforce these project-specific invariants:
 - **Orwellian Option 1B, Zero Internal Shims, & Single-SUT Tests:**
   qs/project.json enables style.module_imports, style.option_1b, and
   style.single_sut_tests on port 7704. Enforce <= 20-char PascalCase classes
-  (exempting SensitivityClassifier), <= 18-char camelCase public methods,
-  <= 650-line newly authored classes (750-line verifier ceiling), and <= 65-line
-  newly authored methods (110-line verifier ceiling). Reference same-package
-  siblings via relative imports and cross-package collaborators strictly via
-  module-only subpackage imports (from mxy.qs import cli, daily, memory,
-  privacy, proto, streams, takeout, web). Enforce strict single-SUT test
-  naming via TestQsStyleAudit.
+  (exempting ChromeAccountResolver, SensitivityClassifier, and
+  TakeoutRequestPlanner), <= 18-char camelCase public methods, <= 650-line
+  newly authored classes (750-line verifier ceiling), and <= 65-line newly
+  authored methods (110-line verifier ceiling). Reference same-package siblings
+  via relative imports and cross-package collaborators strictly via module-only
+  subpackage imports (from mxy.qs import cli, daily, memory, privacy, proto,
+  streams, takeout, web). Enforce strict single-SUT test naming via
+  TestQsStyleAudit.
 - **Tier-2 Protobuf Event Store, OO Stream Bases, & MetaQS v2 Collectors:**
   Use mxy.qs.proto for canonical QsEvent .pbl/.pbl.gz daily ledgers under
   qs/data/stream/{stream}/{scope}/days/. New host streams MUST subclass
@@ -87,5 +97,6 @@ Agents modifying qs MUST enforce these project-specific invariants:
   under qs/data/daily/, normalized HCIP 5-file folders under
   qs/data/hcip_chats/, mirrors, provenance ledgers, memory stores, CLI wave and
   rubric bundles under qs/data/bundles/, and staged portal artifacts gitignored
-  under qs/data/, and keep personal privacy rules outside Git at
-  ~/.config/wmc/qs/privacy.json.
+  under qs/data/, and keep personal privacy rules and account slot overrides
+  outside Git at ~/.config/wmc/qs/privacy.json and
+  $METAXY_ROOT/local/config/accounts.json.

@@ -3,7 +3,7 @@ PROJECT_BUILD_TARGETS := story-weaver web-stage
 
 include ../.Makefile.inherit
 
-.PHONY: daily daily-all diary diary-web stream-list stream-build stream-stats takeout-catalog audit-privacy \
+.PHONY: daily daily-all diary diary-web stream-list stream-build stream-stats takeout-catalog takeout-accounts audit-privacy \
 	list chat-sources sync-audit clean-shims clean-shims-dry pb-verify pb-residuals index-chats quota quota-verbose quota-7d \
 	quota-30d quota-chats quota-graphs calibrate-quota last-turn audit-titles \
 	audit-titles-apply inspect-latest sprint-pack sprint-pack-last4 \
@@ -52,6 +52,9 @@ stream-stats: ## Print Tier-2 day, event, and scope stats across all QS streams
 
 takeout-catalog: ## Print the 60-service Google Takeout catalog and WMH priority tiers
 	@$(PYTHON) "$(PROJECT_DIR)/bin/qs.py" get catalog
+
+takeout-accounts: ## List Chrome profiles, display names, and /u/N Google Takeout slots
+	@$(PYTHON) "$(PROJECT_DIR)/bin/qs.py" takeout accounts
 
 audit-privacy: ## Audit unclassified scopes, media dirs, and domains across Tier-2 streams
 	@$(PYTHON) "$(PROJECT_DIR)/bin/qs.py" maint audit-privacy

@@ -25,6 +25,8 @@ class HelpFormatter:
                 ("guide", "gd", "Print stream data acquisition checklists"),
                 ("takeout", "tk", "Unpack ~/Downloads Takeout archives"),
                 ("catalog", "ct", "List 60-service Google Takeout priority tiers"),
+                ("accounts", "ac", "List Chrome profiles and /u/N Takeout slots"),
+                ("request", "rq", "Plan or open authenticated /u/N Takeout export"),
             ),
         },
         {

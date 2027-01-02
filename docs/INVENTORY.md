@@ -1,10 +1,10 @@
 # WORKSPACE INVENTORY: projects
-Scope: qs | Listed Files: 518 (6.78M) | Collapsed Cache Dirs: 10 (63007 files)
+Scope: qs | Listed Files: 524 (6.88M) | Collapsed Cache Dirs: 10 (63725 files)
 
-## qs (6 files, 32.0K)
-- .gitignore | 1.9K 87L
+## qs (6 files, 32.2K)
+- .gitignore | 2.0K 89L
 - LICENSE | 10.5K 190L
-- Makefile | 18.8K 370L
+- Makefile | 19.0K 373L
 - project.json | 133B 9L | json:dict(name,port,style)
 - README.md | 520B 21L
 - requirements.txt | 93B 2L
@@ -25,25 +25,25 @@ Scope: qs | Listed Files: 518 (6.78M) | Collapsed Cache Dirs: 10 (63007 files)
 - .gitignore | 14B 2L
 - quota_calibration.json | 30.8K 1003L | json:dict(schema_version,generated_at,accounts,+15)
 - [cache/archive] account/ | 463 files, 433.12M (collapsed)
-- [cache/archive] analysis/ | 1108 files, 75.18M (collapsed)
-- [cache/archive] bundles/ | 1771 files, 244.39M (collapsed)
-- [cache/archive] hcip_chats/ | 244 files, 18.34M (collapsed)
+- [cache/archive] analysis/ | 1232 files, 122.69M (collapsed)
+- [cache/archive] bundles/ | 2054 files, 264.98M (collapsed)
+- [cache/archive] hcip_chats/ | 381 files, 66.40M (collapsed)
 - [cache/archive] memory/ | 28 files, 41.2K (collapsed)
 - [cache/archive] portal_bundle/ | 23 files, 32.7K (collapsed)
 - [cache/archive] raw/ | 1 files, 664B (collapsed)
 - [cache/archive] sprints/ | 1 files, 516B (collapsed)
-- [cache/archive] stream/ | 58783 files, 4312.24M (collapsed)
+- [cache/archive] stream/ | 58957 files, 4318.46M (collapsed)
 - [cache/archive] stream_cas/ | 585 files, 1415.63M (collapsed)
 
-## qs/docs (12 files, 622.6K)
-- AGENTS.md | 6.2K 91L
+## qs/docs (12 files, 629.3K)
+- AGENTS.md | 7.0K 102L
 - CHANGELOG.md | 51.1K 820L
 - CHROME.md | 7.8K 151L
-- CLI.md | 13.6K 170L
+- CLI.md | 13.7K 171L
 - DECISIONS.md | 45.1K 837L
 - DESIGN.md | 53.8K 851L
 - IMPLEMENTATION.md | 5.7K 106L
-- INTERFACE.md | 384.5K 3044L
+- INTERFACE.md | 390.3K 3091L
 - ROADMAP.md | 2.1K 37L
 - STREAMS.md | 38.0K 675L
 - TKO_CHROME.md | 6.1K 117L
@@ -65,16 +65,17 @@ Scope: qs | Listed Files: 518 (6.78M) | Collapsed Cache Dirs: 10 (63007 files)
 - Stream.py | 8.1K 207L | ✓test; cls:Stream(13m:validateTier,streamName,resolveAccount,resolveScope,streamDir,rawHostDir,interDir,dayLedger,+5)
 - WorkspacePaths.py | 147B 7L | ✓test
 
-## qs/lib/python/mxy/qs/cli (9 files, 124.5K)
+## qs/lib/python/mxy/qs/cli (10 files, 136.6K)
 - __init__.py | 2.7K 77L | cls:_ExportModule(0m)
 - ChatCmd.py | 26.3K 597L | ✓test; cls:_ExplicitLimitAction(0m),_AliasSubparsers(1m),+1
-- HelpFormatter.py | 11.3K 276L | ✓test; cls:HelpFormatter(8m:categories,resolveCat,resolveVerb,defaultExecPath,renderHelpsh,renderCatHelp,inspectHelp,expandArgv)
+- HelpFormatter.py | 11.5K 278L | ✓test; cls:HelpFormatter(8m:categories,resolveCat,resolveVerb,defaultExecPath,renderHelpsh,renderCatHelp,inspectHelp,expandArgv)
 - MaintCmd.py | 15.4K 363L | ✓test; cls:_VerbosityAction(0m),MaintCmd(6m:configMaint,configGet,runMigratePaths,runSprintPack,runMaint,runGet)
 - MemoryQuotaCmd.py | 7.1K 161L | ✓test; cls:_AliasSubparsers(1m),MemoryQuotaCmd(4m:configMemory,configQuota,runMemory,runQuota)
-- QsCli.py | 21.2K 494L | ✓test; cls:QsCli(6m:buildParser,buildLegacyParser,normalizeArgv,runClean,runLegacy,main)
+- QsCli.py | 22.5K 531L | ✓test; cls:QsCli(6m:buildParser,buildLegacyParser,normalizeArgv,runClean,runLegacy,main)
 - ShellRepl.py | 3.4K 94L | ✓test; cls:ShellRepl(3m:parseLine,executeLine,run)
 - StreamCmd.py | 26.3K 684L | ✓test; cls:StreamCmd(9m:configureParser,buildStreams,collectStats,searchStreams,listStreams,formatBuild,formatStats,formatSearch,+1)
 - StreamRegistry.py | 10.9K 279L | ✓test; cls:StreamRegistry(9m:discover,errors,listStreams,get,require,hostCliMap,allCliMap,instantiate,+1)
+- TakeoutCmd.py | 10.6K 311L | ✓test; cls:TakeoutCmd(8m:isHelpOnly,matchesCleanArgv,renderHelp,configureParser,buildCleanParser,runAccounts,runRequest,runCli)
 
 ## qs/lib/python/mxy/qs/daily (4 files, 43.8K)
 - __init__.py | 2.7K 77L | cls:_ExportModule(0m)
@@ -191,12 +192,13 @@ Scope: qs | Listed Files: 518 (6.78M) | Collapsed Cache Dirs: 10 (63007 files)
 - VlcLogReader.py | 16.5K 497L | ✓test; cls:VlcLogReader(7m:parseTs,decodeMedia,parseAction,parseLine,iterText,iterFile,inferHost)
 - VlcStream.py | 11.1K 304L | ✓test; cls:VlcStream(6m:defaultSources,tier1Store,timelineStore,getRaw,search,ingest)
 
-## qs/lib/python/mxy/qs/takeout (12 files, 186.8K)
+## qs/lib/python/mxy/qs/takeout (14 files, 229.8K)
 - __init__.py | 2.6K 75L | cls:_ExportModule(0m)
 - AcquisitionGuide.py | 11.7K 280L | ✓test; cls:AcquisitionGuide(2m:renderOverview,renderGuide)
 - ActivityCell.py | 19.2K 536L | ✓test; cls:_CellShimMeta(0m),ActivityCell(8m:htmlDigest,jsonDigest,primaryUrl,rightImgSrcs,fromHtmlFragment,fromJsonItem,toRecordDict,fromRecordDict)
 - ArchiveImporter.py | 25.8K 675L | ✓test; cls:ArchiveImporter(8m:parseArchiveName,discoverGroups,validateMemberPath,extractSafely,resolveAccount,importDownloads,configureParser,runCli)
 - Attachment.py | 11.2K 319L | ✓test; cls:Attachment(8m:parseFilename,isArtifactName,buildNameIndex,indexSnapshotDir,resolveHref,applyCasResult,toDict,fromDict)
+- ChromeAccountResolver.py | 19.8K 506L | ✓test; cls:ChromeAccountResolver(10m:takeoutUrl,defaultChromeDir,defaultConfigPath,chromeDir,configPath,loadOverrides,discoverProfiles,listAccounts,+2)
 - HtmlConverter.py | 15.3K 425L | ✓test; cls:_DomBuilder(4m),HtmlConverter(3m:chooseCodeFence,formatInlineCode,htmlToMd)
 - HtmlReader.py | 17.5K 475L | ✓test; cls:HtmlReader(8m:iterHtmlText,iterHtmlFile,loadCellMap,readManifest,iterManifest,iterActivityDir,compactToCas,compactHtmlToCas)
 - JsonReader.py | 8.2K 245L | ✓test; cls:JsonReader(3m:iterStream,iterFile,iterText)
@@ -204,6 +206,7 @@ Scope: qs | Listed Files: 518 (6.78M) | Collapsed Cache Dirs: 10 (63007 files)
 - StreamRouter.py | 18.5K 480L | ✓test; cls:StreamRouter(10m:registerHostClis,hostCliHandlers,ingestGmail,ingestGchat,ingestContacts,ingestMyActivity,ingestChrome,ingestGeminiConfig,+2)
 - TakeoutCatalog.py | 14.9K 239L | ✓test; cls:TakeoutCatalog(9m:allServices,byDataId,byFolder,byStream,byTier,activeServices,resolve,tierSummary,+1)
 - TakeoutExtractor.py | 24.1K 600L | ✓test; cls:TakeoutExtractor(6m:resolveAccount,classifyServices,extractDownloads,formatSummary,configureParser,runCli)
+- TakeoutRequestPlanner.py | 23.3K 613L | ✓test; cls:TakeoutRequestPlanner(10m:parseServices,validateOptions,buildSelectionJs,buildBookmarklet,chromeCommand,planRequest,openBrowser,driveCdp,+2)
 
 ## qs/lib/python/mxy/qs/takeout/chrome (9 files, 125.5K)
 - __init__.py | 2.4K 70L | cls:_ExportModule(0m)
@@ -378,25 +381,26 @@ Scope: qs | Listed Files: 518 (6.78M) | Collapsed Cache Dirs: 10 (63007 files)
 - family.vcf | 125B bin
 - tree_manifest.json | 1.3K 52L | json:dict(schema_version,snapshot_id,account,+2)
 
-## qs/tests/python/mxy/qs (8 files, 67.3K)
+## qs/tests/python/mxy/qs (8 files, 67.6K)
 - __init__.py | 498B 15L
 - TestPathMigrator.py | 8.3K 198L | cli; cls:_V1Paths(0m),_V2Paths(0m),+1
 - TestPaths.py | 11.6K 267L | cli; cls:TestPaths(12m)
 - TestProviderSpec.py | 6.6K 164L | cli; cls:TestProviderSpec(6m)
-- TestQsStyleAudit.py | 19.1K 439L | cli; cls:TestQsStyleAudit(8m)
+- TestQsStyleAudit.py | 19.3K 448L | cli; cls:TestQsStyleAudit(8m)
 - TestShimCleaner.py | 7.2K 145L | cli; cls:TestShimCleaner(6m)
 - TestStream.py | 8.4K 203L | cli; cls:_CamelStream(3m),_LegacySnakeStream(3m),+3
 - TestWorkspacePaths.py | 5.7K 148L | cli; cls:TestWorkspacePaths(4m)
 
-## qs/tests/python/mxy/qs/cli (8 files, 79.4K)
+## qs/tests/python/mxy/qs/cli (9 files, 95.7K)
 - TestChatCmd.py | 19.7K 437L | cli; cls:TestChatCmd(14m)
-- TestHelpFormatter.py | 6.5K 159L | cli; cls:TestHelpFormatter(9m)
+- TestHelpFormatter.py | 7.0K 168L | cli; cls:TestHelpFormatter(9m)
 - TestMaintCmd.py | 10.1K 245L | cli; cls:TestMaintCmd(9m)
 - TestMemoryQuotaCmd.py | 5.5K 137L | cli; cls:TestMemoryQuotaCmd(6m)
-- TestQsCli.py | 10.7K 249L | cli; cls:TestQsCli(9m)
+- TestQsCli.py | 14.6K 351L | cli; cls:TestQsCli(10m)
 - TestShellRepl.py | 5.5K 147L | cli; cls:_TtyInput(2m),TestShellRepl(7m)
 - TestStreamCmd.py | 11.8K 288L | cli; cls:TestStreamCmd(11m)
 - TestStreamRegistry.py | 9.5K 218L | cli; cls:TestStreamRegistry(10m)
+- TestTakeoutCmd.py | 12.0K 324L | cli; cls:TestTakeoutCmd(9m)
 
 ## qs/tests/python/mxy/qs/daily (3 files, 26.7K)
 - TestDailyHtmlRenderer.py | 8.4K 201L | cli; cls:TestDailyHtmlRenderer(9m)
@@ -499,12 +503,13 @@ Scope: qs | Listed Files: 518 (6.78M) | Collapsed Cache Dirs: 10 (63007 files)
 - TestVlcLogReader.py | 12.3K 301L | cli; cls:TestVlcLogReader(17m)
 - TestVlcStream.py | 10.8K 256L | cli; cls:TestVlcStream(8m)
 
-## qs/tests/python/mxy/qs/takeout (12 files, 97.2K)
+## qs/tests/python/mxy/qs/takeout (14 files, 122.1K)
 - __init__.py | 593B 16L
 - TestAcquisitionGuide.py | 3.4K 90L | cli; cls:TestAcquisitionGuide(4m)
 - TestActivityCell.py | 5.5K 168L | cli; cls:TestActivityCell(5m)
 - TestArchiveImporter.py | 16.7K 411L | cli; cls:TestArchiveImporter(10m)
 - TestAttachment.py | 4.7K 127L | cli; cls:TestAttachment(5m)
+- TestChromeAccountResolver.py | 12.6K 306L | cli; cls:TestChromeAccountResolver(10m)
 - TestHtmlConverter.py | 3.9K 107L | cli; cls:TestHtmlConverter(5m)
 - TestHtmlReader.py | 9.5K 267L | cli; cls:TestHtmlReader(6m)
 - TestJsonReader.py | 3.6K 103L | cli; cls:TestJsonReader(4m)
@@ -512,6 +517,7 @@ Scope: qs | Listed Files: 518 (6.78M) | Collapsed Cache Dirs: 10 (63007 files)
 - TestStreamRouter.py | 17.1K 413L | cli; cls:TestStreamRouter(12m)
 - TestTakeoutCatalog.py | 5.4K 123L | cli; cls:TestTakeoutCatalog(8m)
 - TestTakeoutExtractor.py | 12.3K 271L | cli; cls:TestTakeoutExtractor(7m)
+- TestTakeoutRequestPlanner.py | 12.2K 313L | cli; cls:_FakeSocket(2m),TestTakeoutRequestPlanner(12m)
 
 ## qs/tests/python/mxy/qs/takeout/chrome (8 files, 73.0K)
 - TestBookmarksHtmlParser.py | 7.4K 184L | cli; cls:TestBookmarksHtmlParser(7m)

@@ -107,7 +107,7 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - runRename(cls, paths: Any, args: argparse.Namespace) -> int - Update a chat title in place across mirror, Tier-2, and HeaderCache.
   - runCli(cls, paths: Any, args: argparse.Namespace) -> int - Dispatch parsed qs chat <action> arguments to the matching handler.
 
-### qs/lib/python/mxy/qs/cli/HelpFormatter.py (276 lines, 11,576 bytes | Test: OK (qs/tests/python/mxy/qs/cli/TestHelpFormatter.py))
+### qs/lib/python/mxy/qs/cli/HelpFormatter.py (278 lines, 11,744 bytes | Test: OK (qs/tests/python/mxy/qs/cli/TestHelpFormatter.py))
 
 - Summary: Canonical dnd-style pipe-alias help formatter and alias expander for mqs.
 - Class HelpFormatter - Renders col-28 dnd-style mqs help and rewrites pipe aliases.
@@ -146,7 +146,7 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - runMemory(cls, paths: Any, args: argparse.Namespace) -> int - Dispatch parsed qs memory <action> command.
   - runQuota(cls, paths: Any, args: argparse.Namespace) -> int - Dispatch parsed qs quota {status,calibrate} command.
 
-### qs/lib/python/mxy/qs/cli/QsCli.py (494 lines, 21,696 bytes | Test: OK (qs/tests/python/mxy/qs/cli/TestQsCli.py))
+### qs/lib/python/mxy/qs/cli/QsCli.py (531 lines, 23,087 bytes | Test: OK (qs/tests/python/mxy/qs/cli/TestQsCli.py))
 
 - Summary: Top-level 7-command noun/verb QS CLI router with hidden legacy dispatch.
 - WMC Imports: mxy.qs (daily, memory, privacy, proto, takeout), mxy.qs.takeout (tier1), mxy.qs.takeout.gemini (catalog, corpus, digest, quota, store)
@@ -197,6 +197,20 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - allCliMap(self) -> Dict[str, Any] - Return {slug: cli_cls} map for all discovered streams with CLIs.
   - instantiate(self, slug: str, **kwargs: Any) -> Any - Instantiate the concrete Stream subclass for slug bound to paths.
   - formatTable(cls, entries: Sequence[Mapping[str, Any]], max_width: int = 80) -> str - Render <=80-column TextTable listing dynamically discovered streams.
+
+### qs/lib/python/mxy/qs/cli/TakeoutCmd.py (311 lines, 10,856 bytes | Test: OK (qs/tests/python/mxy/qs/cli/TestTakeoutCmd.py))
+
+- Summary: CLI subcommands for Chrome /u/N account resolution and Takeout requests.
+- WMC Imports: mxy.qs (takeout)
+- Class TakeoutCmd - Dispatches mqs takeout accounts and mqs takeout request commands.
+  - isHelpOnly(cls, argv: Sequence[str]) -> bool - Return True when argv asks for top-level takeout subcommand help.
+  - matchesCleanArgv(cls, argv: Sequence[str]) -> bool - Return True when normalized clean argv targets TakeoutCmd actions.
+  - renderHelp(cls, max_cols: int = 80) -> str - Render col-28 aligned help for the takeout command family.
+  - configureParser(cls, sub: Any) -> argparse.ArgumentParser - Register takeout subcommand family on legacy or standalone parsers.
+  - buildCleanParser(cls, base_parser: argparse.ArgumentParser) -> argparse.ArgumentParser - Attach get -> accounts|request subparsers onto a QsCli base parser.
+  - runAccounts(cls, paths: Any, args: argparse.Namespace, resolver: Optional[Any] = None) -> int - Execute mqs takeout accounts and emit TextTable or JSON.
+  - runRequest(cls, paths: Any, args: argparse.Namespace, planner: Optional[Any] = None) -> int - Execute mqs takeout request and optionally open Chrome or CDP.
+  - runCli(cls, paths: Any, args: argparse.Namespace, resolver: Optional[Any] = None, planner: Optional[Any] = None) -> int - Dispatch parsed takeout accounts or request action.
 
 ### qs/lib/python/mxy/qs/daily/DailyHtmlRenderer.py (424 lines, 18,560 bytes | Test: OK (qs/tests/python/mxy/qs/daily/TestDailyHtmlRenderer.py))
 
@@ -1176,6 +1190,23 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - toDict(self) -> Dict[str, Any] - Serialize attachment metadata to a JSON-compatible dictionary.
   - fromDict(cls, raw: Mapping[str, Any]) -> 'Attachment' - Hydrate Attachment from a parsed JSON dictionary.
 
+### qs/lib/python/mxy/qs/takeout/ChromeAccountResolver.py (506 lines, 20,245 bytes | Test: OK (qs/tests/python/mxy/qs/takeout/TestChromeAccountResolver.py))
+
+- Summary: Resolves Google emails to Chrome profile directories and /u/N Takeout slots.
+- WMC Imports: mxy.core (log)
+- Class ChromeAccountResolver - Maps Google accounts across Chrome Local State, Preferences, and overrides.
+  - __init__(self, paths: Optional[Any] = None, chrome_dir: Optional[str | Path] = None, config_path: Optional[str | Path] = None, environ: Optional[Mapping[str, str]] = None, platform_name: Optional[str] = None) -> None - Bind Paths, Chrome User Data root, and optional accounts.json seam.
+  - takeoutUrl(cls, slot: int) -> str - Build canonical Google Takeout /u/{slot}/ URL for integer slot.
+  - defaultChromeDir(cls, environ: Optional[Mapping[str, str]] = None, platform_name: Optional[str] = None) -> Path - Resolve OS-default Chrome User Data directory without Path.cwd().
+  - defaultConfigPath(self) -> Path - Resolve git-isolated accounts.json path via env or METAXY_ROOT.
+  - chromeDir(self) -> Path - Return resolved Chrome User Data directory.
+  - configPath(self) -> Path - Return resolved optional accounts.json override path.
+  - loadOverrides(self) -> Dict[str, Dict[str, Any]] - Load optional email-keyed account overrides from accounts.json.
+  - discoverProfiles(self) -> List[Dict[str, Any]] - Inspect Local State and per-profile Preferences across Chrome.
+  - listAccounts(self, include_all: bool = False) -> List[Dict[str, Any]] - List resolved Google accounts with Chrome profile and /u/{slot}/ URL.
+  - resolveEmail(self, account: str) -> Dict[str, Any] - Resolve an email address or configured alias to its Chrome /u/N slot.
+  - formatTable(cls, rows: Sequence[Mapping[str, Any]], max_width: int = 80, title: str = '[CHROME GOOGLE TAKEOUT ACCOUNTS]') -> str - Render <=80-column TextTable of Chrome profiles and /u/N slots.
+
 ### qs/lib/python/mxy/qs/takeout/HtmlConverter.py (425 lines, 15,650 bytes | Test: OK (qs/tests/python/mxy/qs/takeout/TestHtmlConverter.py))
 
 - Summary: Stdlib HTMLParser-backed HTML-to-Markdown converter for Google Takeout.
@@ -1278,6 +1309,22 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - formatSummary(cls, result: Mapping[str, Any], max_width: int = 80) -> str - Render <=80-column per-service TextTable summary and Output lines.
   - configureParser(cls, sub: Any) -> argparse.ArgumentParser - Register standalone takeout-extract parser flags.
   - runCli(cls, paths: Any, args: argparse.Namespace, progress: Any = None) -> int - Execute TakeoutExtractor from CLI args and print summary or JSON.
+
+### qs/lib/python/mxy/qs/takeout/TakeoutRequestPlanner.py (613 lines, 23,848 bytes | Test: OK (qs/tests/python/mxy/qs/takeout/TestTakeoutRequestPlanner.py))
+
+- Summary: Plans and launches authenticated Chrome /u/N Google Takeout requests.
+- Class TakeoutRequestPlanner - Validates Takeout services, launches Chrome profiles, and drives DOM/CDP.
+  - __init__(self, resolver: Optional[ChromeAccountResolver] = None, paths: Optional[Any] = None, popen_fn: Optional[Callable[..., Any]] = None, http_fn: Optional[Callable[[str, str, float], Any]] = None, ws_eval_fn: Optional[Callable[[str, str, float], Any]] = None, platform_name: Optional[str] = None, environ: Optional[Mapping[str, str]] = None) -> None - Bind ChromeAccountResolver and injectable browser/CDP seams.
+  - parseServices(cls, specs: Sequence[str] | str) -> List[Dict[str, Any]] - Validate service slugs or tiers against TakeoutCatalog's 60 data-ids.
+  - validateOptions(cls, fmt: str = 'tgz', max_size_gb: int = 50) -> Tuple[str, int] - Validate Takeout archive format (tgz|zip) and split size in GB.
+  - buildSelectionJs(cls, data_ids: Sequence[str], fmt: str = 'tgz', max_size_gb: int = 50) -> str - Synthesize browser JS toggling Takeout checkboxes by data-id.
+  - buildBookmarklet(cls, data_ids: Sequence[str], fmt: str = 'tgz', max_size_gb: int = 50) -> str - Build a one-click javascript:void(...) Takeout checkbox bookmarklet.
+  - chromeCommand(self, profile_dir: str, url: str, cdp_port: Optional[int] = None) -> List[str] - Construct Chrome CLI argv targeting --profile-directory and url.
+  - planRequest(self, account: str, services: Sequence[str] | str, fmt: str = 'tgz', max_size_gb: int = 50) -> Dict[str, Any] - Resolve Chrome /u/N account binding and build Takeout request plan.
+  - openBrowser(self, plan: Mapping[str, Any], cdp_port: Optional[int] = None) -> Dict[str, Any] - Launch authenticated Chrome --profile-directory at takeout_url.
+  - driveCdp(self, plan: Mapping[str, Any], cdp_port: int, timeout_sec: float = 5.0) -> Dict[str, Any] - Drive Takeout DOM checkbox selection via Chrome DevTools Protocol.
+  - executeRequest(self, account: str, services: Sequence[str] | str, fmt: str = 'tgz', max_size_gb: int = 50, open_browser: bool = False, cdp_port: Optional[int] = None) -> Dict[str, Any] - Plan Takeout request and optionally launch Chrome and/or drive CDP.
+  - formatReport(cls, result: Mapping[str, Any], include_js: bool = True, include_bookmarklet: bool = True) -> str - Render plain-text Takeout request summary and JS/bookmarklet steps.
 
 ### qs/lib/python/mxy/qs/takeout/chrome/BookmarksHtmlParser.py (301 lines, 10,595 bytes | Test: OK (qs/tests/python/mxy/qs/takeout/chrome/TestBookmarksHtmlParser.py))
 

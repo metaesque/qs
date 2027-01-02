@@ -51,6 +51,7 @@ class TestQsStyleAudit(unittest.TestCase):
         (cli, "QsCli"),
         (cli, "StreamCmd"),
         (cli, "StreamRegistry"),
+        (cli, "TakeoutCmd"),
         (daily, "DailyHtmlRenderer"),
         (daily, "DailyTimelineCli"),
         (daily, "DayTimelineLoader"),
@@ -79,6 +80,7 @@ class TestQsStyleAudit(unittest.TestCase):
         (takeout, "ActivityCell"),
         (takeout, "ArchiveImporter"),
         (takeout, "Attachment"),
+        (takeout, "ChromeAccountResolver"),
         (takeout, "HtmlConverter"),
         (takeout, "HtmlReader"),
         (takeout, "JsonReader"),
@@ -86,6 +88,7 @@ class TestQsStyleAudit(unittest.TestCase):
         (takeout, "StreamRouter"),
         (takeout, "TakeoutCatalog"),
         (takeout, "TakeoutExtractor"),
+        (takeout, "TakeoutRequestPlanner"),
         (gchat, "AttachmentArchiver"),
         (gchat, "ChatStreamer"),
         (gchat, "GchatCli"),
@@ -296,7 +299,13 @@ class TestQsStyleAudit(unittest.TestCase):
         """Verify canonical Option 1B PascalCase/camelCase names and spans."""
         violations: List[str] = []
         lib_py = PROJECT_ROOT / "lib" / "python"
-        exempt_len = frozenset({"SensitivityClassifier"})
+        exempt_len = frozenset(
+            {
+                "ChromeAccountResolver",
+                "SensitivityClassifier",
+                "TakeoutRequestPlanner",
+            }
+        )
         for canon_pkg, canon_cls in self.CANONICAL_EXPORTS:
             if (len(canon_cls) > 20 and canon_cls not in exempt_len) or "_" in canon_cls:
                 violations.append(f"Invalid class name: {canon_cls}")

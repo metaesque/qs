@@ -13,6 +13,7 @@ from .MemoryQuotaCmd import MemoryQuotaCmd
 from .ShellRepl import ShellRepl
 from .StreamCmd import StreamCmd
 from .StreamRegistry import StreamRegistry
+from .TakeoutCmd import TakeoutCmd
 from mxy import qs  # PathMigrator, Paths, ShimCleaner
 from mxy.qs import daily, memory, privacy, proto, takeout  # ArchiveImporter, DailyTimelineCli, MemoryHarvester, MemoryStore, PrivacyAuditor, ProgressReporter, ProtoCli, TwinCompiler
 from mxy.qs.takeout import tier1  # TakeoutReconstructor, Tier1Migrator
@@ -150,6 +151,7 @@ class QsCli:
         MaintCmd._addSprintPackParser(sub)
         corpus.WavePreflight.configureParser(sub)
         for target_cls in (
+            TakeoutCmd,
             qs.ShimCleaner,
             proto.ProtoCli,
             store.ChatSyncAuditor,
@@ -228,10 +230,24 @@ class QsCli:
             return "clean", tokens
         cmd = tokens[cmd_idx]
         nxt = tokens[cmd_idx + 1] if (cmd_idx + 1) < len(tokens) else ""
+        nxt_low = nxt.lower()
 
-        if cmd == "takeout" and nxt == "get":
-            rewritten = [*tokens[:cmd_idx], "get", "takeout", *tokens[cmd_idx + 2 :]]
-            return "clean", rewritten
+        if cmd == "takeout":
+            if nxt_low in ("get", "tk"):
+                return (
+                    "clean",
+                    [*tokens[:cmd_idx], "get", "takeout", *tokens[cmd_idx + 2 :]],
+                )
+            if nxt_low in ("accounts", "ac"):
+                return (
+                    "clean",
+                    [*tokens[:cmd_idx], "get", "accounts", *tokens[cmd_idx + 2 :]],
+                )
+            if nxt_low in ("request", "rq"):
+                return (
+                    "clean",
+                    [*tokens[:cmd_idx], "get", "request", *tokens[cmd_idx + 2 :]],
+                )
         if cmd == "memory":
             if nxt in ("-h", "--help") or nxt in cls.MEMORY_ACTIONS:
                 return "clean", tokens
@@ -330,6 +346,8 @@ class QsCli:
         """Dispatch one of the 7 clean noun/verb commands."""
         cmd = str(getattr(args, "subcommand", "") or "").strip().lower()
         if cmd == "get":
+            if getattr(args, "takeout_action", None):
+                return TakeoutCmd.runCli(paths, args)
             return MaintCmd.runGet(paths, args)
         if cmd == "stream":
             if not getattr(args, "stream_action", None):
@@ -362,6 +380,7 @@ class QsCli:
         cmd = str(getattr(args, "subcommand", "") or "").strip().lower()
         reg = registry if registry is not None else StreamRegistry(paths=paths)
         runners: Dict[str, Any] = {
+            "takeout": TakeoutCmd.runCli,
             "clean-shims": qs.ShimCleaner.runCli,
             "pb": proto.ProtoCli.runCli,
             "sync-audit": store.ChatSyncAuditor.runCli,
@@ -406,6 +425,21 @@ class QsCli:
         raise ValueError(f"Unknown legacy command: {cmd!r}")
 
     @classmethod
+    def _buildModeParser(
+        cls, mode: str, eff_argv: Sequence[str], reg: StreamRegistry
+    ) -> argparse.ArgumentParser:
+        """Select clean, takeout-clean, or legacy parser for normalized argv."""
+        if mode == "clean" and TakeoutCmd.matchesCleanArgv(eff_argv):
+            return TakeoutCmd.buildCleanParser(
+                cls._baseParser(
+                    description="Google Takeout Chrome /u/N resolver and export requester."
+                )
+            )
+        if mode == "clean":
+            return cls.buildParser()
+        return cls.buildLegacyParser(registry=reg)
+
+    @classmethod
     def _dispatchParsed(
         cls,
         raw_argv: Sequence[str],
@@ -418,6 +452,9 @@ class QsCli:
         """Handle dnd help, shell REPL, or clean/legacy command execution."""
         out = out_stream if out_stream is not None else sys.stdout
         err = err_stream if err_stream is not None else sys.stderr
+        if TakeoutCmd.isHelpOnly(raw_argv):
+            out.write(TakeoutCmd.renderHelp())
+            return 0
         help_hit = HelpFormatter.inspectHelp(raw_argv)
         if help_hit is not None:
             kind, cat = help_hit
@@ -445,7 +482,7 @@ class QsCli:
 
         mode, eff_argv = cls.normalizeArgv(raw_argv)
         reg = StreamRegistry()
-        parser = cls.buildParser() if mode == "clean" else cls.buildLegacyParser(registry=reg)
+        parser = cls._buildModeParser(mode, eff_argv, reg)
         args = parser.parse_args(eff_argv)
         if not args.subcommand:
             out.write(HelpFormatter.renderHelpsh(exec_path=exec_path))

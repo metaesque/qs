@@ -47,6 +47,8 @@ class TestHelpFormatter(unittest.TestCase):
     def test_resolveVerb(self) -> None:
         """Resolve verb names and short aliases inside each category."""
         fmt = cli.HelpFormatter
+        self.assertEqual(fmt.resolveVerb("get", "ac"), "accounts")
+        self.assertEqual(fmt.resolveVerb("gt", "rq"), "request")
         self.assertEqual(fmt.resolveVerb("chat", "hw"), "hcip-waves")
         self.assertEqual(fmt.resolveVerb("ch", "eh"), "export-hcip")
         self.assertEqual(fmt.resolveVerb("ch", "cl"), "classify")
@@ -83,6 +85,8 @@ class TestHelpFormatter(unittest.TestCase):
             "  memory|mm ",
             "  quota|qt ",
             "  maint|mt ",
+            "    accounts|ac ",
+            "    request|rq ",
             "    hcip-waves|hw ",
             "    export-hcip|eh ",
             "    classify|cl ",
@@ -142,6 +146,11 @@ class TestHelpFormatter(unittest.TestCase):
         )
         self.assertEqual(exp(["gt", "gd", "gmail"]), ["get", "gmail"])
         self.assertEqual(exp(["gt", "ct", "--tier", "A"]), ["get", "catalog", "--tier", "A"])
+        self.assertEqual(exp(["gt", "ac", "--json"]), ["get", "accounts", "--json"])
+        self.assertEqual(
+            exp(["gt", "rq", "-a", "wade@holst.ca", "-s", "A"]),
+            ["get", "request", "-a", "wade@holst.ca", "-s", "A"],
+        )
         self.assertEqual(exp(["dl", "bd", "--json"]), ["daily", "--json"])
         self.assertEqual(exp(["dl", "al"]), ["daily", "--max-tier", "all"])
         self.assertEqual(exp(["mm", "sw"]), ["memory", "story-weaver"])
