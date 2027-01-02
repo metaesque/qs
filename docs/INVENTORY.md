@@ -1,5 +1,5 @@
 # WORKSPACE INVENTORY: projects
-Scope: qs | Listed Files: 492 (6.49M) | Collapsed Cache Dirs: 10 (64670 files)
+Scope: qs | Listed Files: 492 (6.49M) | Collapsed Cache Dirs: 10 (65025 files)
 
 ## qs (6 files, 31.3K)
 - .gitignore | 1.8K 81L
@@ -25,13 +25,13 @@ Scope: qs | Listed Files: 492 (6.49M) | Collapsed Cache Dirs: 10 (64670 files)
 - quota_calibration.json | 30.8K 1003L | json:dict(schema_version,generated_at,accounts,+15)
 - [cache/archive] account/ | 5545 files, 3260.75M (collapsed)
 - [cache/archive] analysis/ | 1108 files, 75.18M (collapsed)
-- [cache/archive] bundles/ | 1749 files, 242.51M (collapsed)
+- [cache/archive] bundles/ | 1757 files, 243.26M (collapsed)
 - [cache/archive] hcip_chats/ | 244 files, 18.34M (collapsed)
 - [cache/archive] memory/ | 28 files, 41.2K (collapsed)
 - [cache/archive] portal_bundle/ | 23 files, 32.7K (collapsed)
 - [cache/archive] raw/ | 1 files, 664B (collapsed)
 - [cache/archive] sprints/ | 1 files, 516B (collapsed)
-- [cache/archive] stream/ | 55727 files, 3733.62M (collapsed)
+- [cache/archive] stream/ | 56074 files, 3743.31M (collapsed)
 - [cache/archive] stream_cas/ | 244 files, 1221.42M (collapsed)
 
 ## qs/docs (12 files, 602.8K)
