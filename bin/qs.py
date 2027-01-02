@@ -6,7 +6,8 @@ from pathlib import Path
 import sys
 from typing import Optional, Sequence
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+EXEC_PATH = Path(__file__).resolve()
+PROJECT_ROOT = EXEC_PATH.parents[1]
 PROJECTS_ROOT = PROJECT_ROOT.parent
 for _cand in (
     PROJECT_ROOT / "lib" / "python",
@@ -24,8 +25,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    """Execute qs CLI command via QsCli."""
-    return cli.QsCli.main(argv)
+    """Execute qs CLI command via QsCli with resolved executable path."""
+    return cli.QsCli.main(argv, exec_path=str(EXEC_PATH))
 
 
 buildParser = build_parser

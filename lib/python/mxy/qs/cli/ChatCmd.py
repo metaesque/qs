@@ -1,3 +1,13 @@
+import argparse
+import json
+from pathlib import Path
+import sys
+import time
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
+
+from mxy import qs  # ProviderSpec
+from mxy.qs.takeout.gemini import catalog, corpus, digest, quota, store  # BucketClassifier, ChatCatalog, ChatHtmlRenderer, ChatInspector, ChatMirrorStore, ChatSearcher, ChatSelector, DigestBundler, HcipWaveChainer, HeaderCache, IndexCompiler, IntermediaryStore, ProvenanceReporter, StrategyChatExporter, TitleAuditor, TranscriptExporter, TurnExtractor
+
 """Clean qs chat {list,ls,stats,search,inspect,turn,transcript,digest,bundle,index,audit-titles,export-hcip} CLI."""
 
 """Clean qs chat {list,ls,stats,search,inspect,turn,transcript,digest,bundle,index,rename,audit-titles,export-hcip} CLI."""
@@ -202,27 +212,23 @@ class ChatCmd:
         p_st.add_argument("--top", type=int, default=10, metavar="N")
         p_st.add_argument("--json", action="store_true", dest="as_json")
 
-        cls._addSearchArgs(
-            c_sub.add_parser("search", help="Regex search across transcripts and mirrors.")
-        )
+        cls._addSearchArgs(c_sub.add_parser("search", help="Regex search across transcripts and mirrors."))
         quota.ChatInspector.configureParser(
             _AliasSubparsers(c_sub, {"inspect-chat": ("inspect", ("inspect-chat",))})
         )
         quota.TurnExtractor.configureParser(c_sub)
-
-        cls._addTranscriptArgs(
-            c_sub.add_parser("transcript", help="Export lossless transcript.md files.")
-        )
+        cls._addTranscriptArgs(c_sub.add_parser("transcript", help="Export lossless transcript.md files."))
         digest.ChatHtmlRenderer.configureParser(c_sub)
+
         p_dig = c_sub.add_parser("digest", help="Generate a prose Markdown digest for a chat.")
         p_dig.add_argument("positional_chat_id", nargs="?", default=None, metavar="CHAT_ID")
         cls._addBundleArgs(p_dig, digest.DigestBundler.MODE_PROSE, default_include_thoughts=False)
-
         cls._addBundleArgs(
             c_sub.add_parser("bundle", help="Build compaction-safe Markdown chat bundles."),
             digest.DigestBundler.MODE_COMPRESSED,
             default_include_thoughts=True,
         )
+
         p_idx = c_sub.add_parser(
             "index", aliases=["index-chats"], help="Compile WORKSPACE_CHATS.md and monthly shards."
         )
@@ -230,9 +236,7 @@ class ChatCmd:
         p_idx.add_argument("-o", "--output", default=None, metavar="PATH")
         p_idx.add_argument("--json", action="store_true", dest="as_json")
 
-        p_ren = c_sub.add_parser(
-            "rename", help="Update chat title in place across stores without re-harvesting."
-        )
+        p_ren = c_sub.add_parser("rename", help="Update chat title in place across stores.")
         p_ren.add_argument("chat_id", metavar="CHAT_ID")
         p_ren.add_argument("title", nargs="+", metavar="TITLE")
         p_ren.add_argument("-a", "--account", default=None, metavar="ACCOUNT")
@@ -245,6 +249,7 @@ class ChatCmd:
         corpus.StrategyChatExporter.configureParser(
             _AliasSubparsers(c_sub, {"export-hcip-chats": ("export-hcip", ("export-hcip-chats",))})
         )
+        corpus.HcipWaveChainer.configureParser(c_sub)
         return p_chat
 
     @classmethod
@@ -587,4 +592,6 @@ class ChatCmd:
             return int(catalog.BucketClassifier.runCli(paths, args))
         if action in ("export-hcip", "export-hcip-chats"):
             return int(corpus.StrategyChatExporter.runCli(paths, args))
+        if action == "hcip-waves":
+            return int(corpus.HcipWaveChainer.runCli(paths, args))
         raise ValueError(f"Unknown chat action: {action!r}")

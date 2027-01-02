@@ -89,9 +89,8 @@ so AI collaborators can pinpoint exact class files before requesting source.
 
 - Summary: Backward-compatible WorkspacePaths alias shim for mxy.qs.Paths.
 
-### qs/lib/python/mxy/qs/cli/ChatCmd.py (590 lines, 26,329 bytes | Test: OK (qs/tests/python/mxy/qs/cli/TestChatCmd.py))
+### qs/lib/python/mxy/qs/cli/ChatCmd.py (597 lines, 26,934 bytes | Test: OK (qs/tests/python/mxy/qs/cli/TestChatCmd.py))
 
-- Summary: Clean qs chat {list,ls,stats,search,inspect,turn,transcript,digest,bundle,index,audit-titles,export-hcip} CLI.
 - WMC Imports: mxy.qs.takeout.gemini (catalog, corpus, digest, quota, store)
 - Class _ExplicitLimitAction(argparse.Action) - Record explicit -n/--limit CLI overrides while keeping default=25.
 - Class _AliasSubparsers - Proxy argparse subparsers renaming a registered subcommand cleanly.
@@ -107,6 +106,19 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - runIndex(cls, paths: Any, args: argparse.Namespace) -> int - Compile WORKSPACE_CHATS.md and monthly CHATS_TURNS_YYYY_MM.md shards.
   - runRename(cls, paths: Any, args: argparse.Namespace) -> int - Update a chat title in place across mirror, Tier-2, and HeaderCache.
   - runCli(cls, paths: Any, args: argparse.Namespace) -> int - Dispatch parsed qs chat <action> arguments to the matching handler.
+
+### qs/lib/python/mxy/qs/cli/HelpFormatter.py (276 lines, 11,576 bytes | Test: OK (qs/tests/python/mxy/qs/cli/TestHelpFormatter.py))
+
+- Summary: Canonical dnd-style pipe-alias help formatter and alias expander for mqs.
+- Class HelpFormatter - Renders col-28 dnd-style mqs help and rewrites pipe aliases.
+  - categories(cls) -> Tuple[str, ...] - Return ordered canonical mqs CLI category names.
+  - resolveCat(cls, token: str) -> Optional[str] - Resolve a category name or short alias to its canonical name.
+  - resolveVerb(cls, category: str, token: str) -> Optional[str] - Resolve a verb or short alias inside category to canonical verb.
+  - defaultExecPath(cls) -> str - Resolve canonical qs/bin/mqs or qs/bin/qs.py path without CWD.
+  - renderHelpsh(cls, max_cols: int = 80, exec_path: Optional[str] = None) -> str - Render canonical dnd-style pipe-alias help with col-28 alignment.
+  - renderCatHelp(cls, category: str, max_cols: int = 80) -> str - Render <=80-col dnd-style pipe-alias help for one category.
+  - inspectHelp(cls, argv: Sequence[str]) -> Optional[Tuple[str, str]] - Return ('top', '') or ('category', cat) when argv asks for help.
+  - expandArgv(cls, argv: Sequence[str]) -> List[str] - Expand category and verb pipe-aliases into canonical CLI tokens.
 
 ### qs/lib/python/mxy/qs/cli/MaintCmd.py (363 lines, 15,726 bytes | Test: OK (qs/tests/python/mxy/qs/cli/TestMaintCmd.py))
 
@@ -134,7 +146,7 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - runMemory(cls, paths: Any, args: argparse.Namespace) -> int - Dispatch parsed qs memory <action> command.
   - runQuota(cls, paths: Any, args: argparse.Namespace) -> int - Dispatch parsed qs quota {status,calibrate} command.
 
-### qs/lib/python/mxy/qs/cli/QsCli.py (410 lines, 18,630 bytes | Test: OK (qs/tests/python/mxy/qs/cli/TestQsCli.py))
+### qs/lib/python/mxy/qs/cli/QsCli.py (494 lines, 21,696 bytes | Test: OK (qs/tests/python/mxy/qs/cli/TestQsCli.py))
 
 - Summary: Top-level 7-command noun/verb QS CLI router with hidden legacy dispatch.
 - WMC Imports: mxy.qs (daily, memory, privacy, proto, takeout), mxy.qs.takeout (tier1), mxy.qs.takeout.gemini (catalog, corpus, digest, quota, store)
@@ -144,7 +156,16 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - normalizeArgv(cls, argv: Sequence[str]) -> Tuple[str, List[str]] - Classify argv into ('clean', rewritten) or ('legacy', original).
   - runClean(cls, paths: Any, args: argparse.Namespace, registry: Optional[StreamRegistry] = None) -> int - Dispatch one of the 7 clean noun/verb commands.
   - runLegacy(cls, paths: Any, args: argparse.Namespace, registry: Optional[StreamRegistry] = None) -> int - Dispatch deprecated flat commands for backward compatibility.
-  - main(cls, argv: Optional[Sequence[str]] = None) -> int - Parse argv via clean or hidden legacy dispatcher and execute.
+  - main(cls, argv: Optional[Sequence[str]] = None, *, exec_path: Optional[str] = None, in_stream: Optional[TextIO] = None, out_stream: Optional[TextIO] = None, err_stream: Optional[TextIO] = None) -> int - Parse argv via dnd help, shell REPL, or clean/legacy router.
+
+### qs/lib/python/mxy/qs/cli/ShellRepl.py (94 lines, 3,458 bytes | Test: OK (qs/tests/python/mxy/qs/cli/TestShellRepl.py))
+
+- Summary: Interactive REPL collaborator for the categorized mqs CLI.
+- Class ShellRepl - Runs an interactive command loop delegating lines to an executor.
+  - __init__(self, executor: ExecutorFn, prompt: str = 'mqs> ', in_stream: Optional[TextIO] = None, out_stream: Optional[TextIO] = None, err_stream: Optional[TextIO] = None) -> None - Initialize REPL with executor callable, prompt, and IO streams.
+  - parseLine(cls, raw: str) -> Optional[List[str]] - Parse one raw REPL line into argv tokens, or None if blank.
+  - executeLine(self, raw: str) -> Tuple[bool, int] - Execute one REPL line and return (keep_running, exit_code).
+  - run(self, initial_args: Optional[Sequence[str]] = None) -> int - Run optional initial_args once or loop interactively until EOF.
 
 ### qs/lib/python/mxy/qs/cli/StreamCmd.py (684 lines, 26,960 bytes | Test: OK (qs/tests/python/mxy/qs/cli/TestStreamCmd.py))
 
@@ -342,7 +363,7 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - configureParser(cls, sub: Any) -> argparse.ArgumentParser - Register audit-privacy subcommand parser.
   - runCli(cls, paths: Any, args: argparse.Namespace) -> int - Execute audit-privacy CLI command and emit TextTable or JSON.
 
-### qs/lib/python/mxy/qs/privacy/SensitivityClassifier.py (731 lines, 28,891 bytes | Test: OK (qs/tests/python/mxy/qs/privacy/TestSensitivityClassifier.py))
+### qs/lib/python/mxy/qs/privacy/SensitivityClassifier.py (734 lines, 28,969 bytes | Test: OK (qs/tests/python/mxy/qs/privacy/TestSensitivityClassifier.py))
 
 - Summary: Non-destructive read-time privacy and NSFW tier overlay classifier.
 - Class SensitivityClassifier - Assigns PUBLIC < PERSONAL < CONFIDENTIAL < SENSITIVE tiers read-only.
@@ -1822,6 +1843,49 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - selectPilotItems(cls, candidates: Sequence[Mapping[str, Any]], limit: int = 1) -> List[Dict[str, Any]] - Select bounded limit (default 1) newest eligible pilot candidates.
   - resolveBaseFiles(cls, projects_root: Path, project_id: str = 'hcip', version: Optional[int] = None) -> List[str] - Resolve categorized project.json and audiox_project.json baselines.
 
+### qs/lib/python/mxy/qs/takeout/gemini/corpus/HcipRubricPacker.py (384 lines, 15,097 bytes | Test: OK (qs/tests/python/mxy/qs/takeout/gemini/corpus/TestHcipRubricPacker.py))
+
+- Summary: Compiles synthesis schema rubrics, conversation.md, and 5-file HCIP sync.
+- WMC Imports: mxy.core (workspace), mxy.qs.takeout.gemini (digest)
+- Class HcipRubricPacker - Packs full 5-file synthesis rubrics and syncs conversation.md views.
+  - rubricPaths(cls, paths: Any) -> Dict[str, Path] - Return canonical Layer-A and Layer-B rubric bundle paths.
+  - buildRubricText(cls, projects_root: Path, layer: str, fallback_root: Optional[Path] = _ANCHOR_PROJECTS_ROOT) -> Tuple[str, List[str]] - Assemble non-truncated Layer-A or Layer-B synthesis schema rubric.
+  - compileRubrics(cls, paths: Any, *, dry_run: bool = False, fallback_root: Optional[Path] = _ANCHOR_PROJECTS_ROOT) -> Dict[str, Any] - Compile and optionally persist Layer-A and Layer-B rubric packs.
+  - cleanPromptMd(cls, raw_prompt: str) -> str - Strip stamps, discovery dumps, and attached packs from user prompt.
+  - cleanResponseMd(cls, raw_response: str) -> str - Preserve full assistant prose/tables while stripping Mode-B fences.
+  - renderConversation(cls, chat: Any) -> str - Render non-truncated reader-friendly conversation.md for one Chat.
+  - ensureConversation(cls, chat: Any, paths: Any, *, dest_dir: Optional[Path] = None, dry_run: bool = False, force: bool = False) -> Dict[str, Any] - Write missing conversation.md to analysis and optional HCIP folder.
+  - syncFiveFiles(cls, paths: Any, chat_id: str, *, dest_dir: Optional[Path] = None, dry_run: bool = False) -> Dict[str, Any] - Synchronize 5-file artifacts across analysis and HCIP chat folders.
+
+### qs/lib/python/mxy/qs/takeout/gemini/corpus/HcipWaveChainer.py (599 lines, 26,112 bytes | Test: OK (qs/tests/python/mxy/qs/takeout/gemini/corpus/TestHcipWaveChainer.py))
+
+- Summary: End-to-end HCIP chat 5-file synthesis wave builder and stage-next chainer.
+- WMC Imports: mxy.core (workspace), mxy.qs (privacy), mxy.qs.takeout.gemini (catalog, digest)
+- Class HcipWaveChainer - Filters clean HCIP chats and chains non-truncated 5-file waves.
+  - manifestPath(cls, paths: Any) -> Path - Return canonical hcip_chat_waves_manifest.json path.
+  - statePath(cls, paths: Any) -> Path - Return canonical hcip_chat_waves_state.json cursor path.
+  - isTainted(cls, chat: Any, paths: Optional[Any] = None) -> Tuple[bool, List[str]] - Return (is_sensitive, reasons) enforcing [X] and /x quarantine.
+  - filterHcipChats(cls, paths: Any, *, account: Optional[str] = None, chat_ids: Optional[Sequence[str]] = None, since_ymd: Optional[str] = None, until_ymd: Optional[str] = None, include_sprints: bool = False, include_duds: bool = False) -> Dict[str, Any] - Load catalog and return clean HCIP chats plus skip tallies.
+  - buildWaves(cls, paths: Any, *, account: Optional[str] = None, chat_ids: Optional[Sequence[str]] = None, since_ymd: Optional[str] = None, until_ymd: Optional[str] = None, version: Optional[int] = None, include_sprints: bool = False, include_duds: bool = False, force: bool = False, materialize: bool = True, dry_run: bool = False) -> Dict[str, Any] - Filter clean HCIP chats, export transcripts, and build 5-file waves.
+  - stageNext(cls, paths: Any, *, account: Optional[str] = None, chat_ids: Optional[Sequence[str]] = None, since_ymd: Optional[str] = None, until_ymd: Optional[str] = None, version: Optional[int] = None, include_sprints: bool = False, include_duds: bool = False, force: bool = False, reset_state: bool = False, send: bool = False, chat_scope: Optional[str] = None, bridge_url: str = digest.ForensicPacker.DEFAULT_BRIDGE_URL, dry_run: bool = False, urlopen_fn: Optional[Callable[..., Any]] = None) -> Dict[str, Any] - Build missing transcripts/waves and stage the next pending HCIP wave.
+  - formatStatus(cls, report: Mapping[str, Any], max_width: int = 80) -> str - Render <=80-col zero-backtick HCIP 5-file synthesis status report.
+  - formatPreflight(cls, report: Mapping[str, Any], max_width: int = 80) -> str - Render <=80-col zero-backtick wave preflight table and receipts.
+  - configureParser(cls, sub: Any) -> argparse.ArgumentParser - Register the mqs chat hcip-waves subcommand parser.
+  - runCli(cls, paths: Any, args: argparse.Namespace, *, urlopen_fn: Optional[Callable[..., Any]] = None) -> int - Execute mqs chat hcip-waves across status, preflight, and stage-next.
+
+### qs/lib/python/mxy/qs/takeout/gemini/corpus/HcipWaveEmitter.py (394 lines, 18,776 bytes | Test: OK (qs/tests/python/mxy/qs/takeout/gemini/corpus/TestHcipWaveEmitter.py))
+
+- Summary: Expands non-truncated HCIP Layer-A/B entries, SPRINT waves, and CLI tables.
+- WMC Imports: mxy.core (log, workspace), mxy.qs.takeout.gemini (digest)
+- Class HcipWaveEmitter - Packs non-truncated HCIP Layer-A/Layer-B waves and renders tables.
+  - expandLayerA(cls, items: Sequence[Mapping[str, Any]], paths: Any, force: bool = False) -> List[Dict[str, Any]] - Expand Layer-A items into non-truncated whole or turn-part entries.
+  - expandLayerB(cls, items: Sequence[Mapping[str, Any]]) -> List[Dict[str, Any]] - Expand ready Layer-B items verbatim with zero _clipUtf8Lines cuts.
+  - buildBatchSpec(cls, b_idx: int, entry: Mapping[str, Any], *, rubric_rel: str, pack_rel: str, ver_int: int, epoch: int, sha12: str) -> Dict[str, Any] - Build a <=800-char zero-backtick Section-6 BatchSpec for one entry.
+  - resolveCtxFiles(cls, root: Path, layer: str, ver_int: int, rubric_rel: str, pack_rel: str) -> List[str] - Assemble <=10 existing context_files attaching full rubric bundle.
+  - emitLayerWaves(cls, paths: Any, layer: str, entries: Sequence[Mapping[str, Any]], *, rubric_rel: str, ver_int: int, epoch: int, sha12: str, dry_run: bool) -> List[Dict[str, Any]] - Partition entries without truncation, validate schema, and emit waves.
+  - formatStatus(cls, report: Mapping[str, Any], max_width: int = 80) -> str - Render <=80-col zero-backtick HCIP 5-file synthesis status report.
+  - formatPreflight(cls, report: Mapping[str, Any], max_width: int = 80) -> str - Render <=80-col zero-backtick wave preflight table and receipts.
+
 ### qs/lib/python/mxy/qs/takeout/gemini/corpus/LegacyMigrator.py (416 lines, 16,203 bytes | Test: OK (qs/tests/python/mxy/qs/takeout/gemini/corpus/TestLegacyMigrator.py))
 
 - Summary: Idempotent legacy Layer-A summary.md migrator and paired epoch rotator.
@@ -2554,7 +2618,7 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - diffEntity(self, entity_id: str) -> List[Dict[str, Any]] - Return chronological revision records with unified diffs for entity_id.
   - stats(self) -> Dict[str, Any] - Return Tier-2 gemini_config summary statistics for this account.
 
-### qs/lib/python/mxy/qs/takeout/gemini_cfg/GemSkillParser.py (370 lines, 14,776 bytes | Test: OK (qs/tests/python/mxy/qs/takeout/gemini_cfg/TestGemSkillParser.py))
+### qs/lib/python/mxy/qs/takeout/gemini_cfg/GemSkillParser.py (413 lines, 16,621 bytes | Test: OK (qs/tests/python/mxy/qs/takeout/gemini_cfg/TestGemSkillParser.py))
 
 - Summary: Parser for Takeout/Gemini Gems, Skills, and Saved Info directives.
 - Class GemSkillParser - Parses Takeout/Gemini Gems, Skills, and Saved Info into canonical dicts.
@@ -2583,7 +2647,7 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - stats(self, account: Optional[str] = None) -> Dict[str, Any] - Return combined Tier-1 pack-shard and Tier-2 config store stats.
   - cleanRaw(self, **kwargs: Any) -> Dict[str, Any] - Audit Tier-2 gemini_config readiness for downstream indexing.
 
-### qs/lib/python/mxy/qs/takeout/gemini_cfg/ScheduleParser.py (227 lines, 8,884 bytes | Test: OK (qs/tests/python/mxy/qs/takeout/gemini_cfg/TestScheduleParser.py))
+### qs/lib/python/mxy/qs/takeout/gemini_cfg/ScheduleParser.py (260 lines, 10,363 bytes | Test: OK (qs/tests/python/mxy/qs/takeout/gemini_cfg/TestScheduleParser.py))
 
 - Summary: Parser for Takeout/Gemini Scheduled Actions exports.
 - Class ScheduleParser - Parses Takeout/Gemini Scheduled Actions into canonical schedule dicts.
@@ -2591,7 +2655,7 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - isScheduleFile(cls, rel_path: str) -> bool - Return True when rel_path identifies a Scheduled Actions artifact.
   - normCadence(cls, raw_cadence: Any) -> str - Normalize cadence label or cron expression to a compact string.
   - parseAction(cls, raw: Mapping[str, Any], source_rel: str = '') -> Dict[str, Any] - Normalize one Scheduled Action mapping into canonical schema dict.
-  - parseFile(cls, file_path: str | Path, rel_path: str = '') -> List[Dict[str, Any]] - Parse one Scheduled Actions JSON, Markdown, or text file.
+  - parseFile(cls, file_path: str | Path, rel_path: str = '') -> List[Dict[str, Any]] - Parse one Scheduled Actions JSON, HTML, Markdown, or text file.
   - parseDir(cls, gemini_dir: str | Path) -> List[Dict[str, Any]] - Recursively parse Scheduled Action files under Takeout/Gemini.
 
 ### qs/lib/python/mxy/qs/takeout/gemini_cfg/Tier1Store.py (278 lines, 10,629 bytes | Test: OK (qs/tests/python/mxy/qs/takeout/gemini_cfg/TestTier1Store.py))

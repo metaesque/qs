@@ -42,6 +42,7 @@ __pycache__/
 /data/stream/hostmon/
 /data/stream/journal/
 /data/daily/
+/data/hcip_chats/
 /data/intermediary/
 /data/archive
 
@@ -53,6 +54,9 @@ __pycache__/
 /data/quota_calibration.json
 /data/bundles/*.html
 /data/bundles/quota_graph*
+/data/bundles/hcip_chat_*
+/data/bundles/corpus_hcip_chat_*
+/data/bundles/sprint_hcip_chats_*
 /data/bundles/sprint_pack*.txt
 /data/bundles/sprint_audit_state.json
 /data/bundles/sprint_episodes.jsonl

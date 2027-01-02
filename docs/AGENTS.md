@@ -4,34 +4,43 @@ Agents modifying qs MUST enforce these project-specific invariants:
 
 - **PEP 420 Namespace, Leaf Exports, & 1:1 Test Parity:** Keep one class per
   file under qs/lib/python/mxy/qs/ across root (PathMigrator, Paths,
-  ProviderSpec, ShimCleaner, Stream), cli/ (ChatCmd, MaintCmd, MemoryQuotaCmd,
-  QsCli, StreamCmd, StreamRegistry), daily/ (DailyHtmlRenderer,
-  DailyTimelineCli, DayTimelineLoader), memory/, privacy/ (PrivacyAuditor,
-  SensitivityClassifier), proto/, streams/ (BaseStreamCli, BaseTier1Store,
-  BaseTimelineStore, HostLayout, HostStream), streams/bash/, streams/chrome/,
-  streams/emacs/, streams/food/, streams/hostmon/, streams/journal/,
-  streams/vlc/, web/, takeout/ (including AcquisitionGuide, StreamRouter,
-  TakeoutCatalog, TakeoutExtractor), takeout/tier1/, takeout/chrome/
-  (BookmarksHtmlParser, ChromeHistoryStreamer, ChromeMetaParser,
-  ChromeTakeoutCli, ChromeTakeoutStream, Tier1Store, TimelineStore,
-  VisitUnifier), takeout/contacts/ (ContactMerger, ContactsCli, ContactsStream,
-  PersonDirectory, SidecarArchiver, Tier1Store, TreeStore, VcardParser),
-  takeout/gchat/, takeout/gemini_cfg/ (ConfigStore, GemSkillParser,
-  GeminiConfigStream, ScheduleParser, Tier1Store), takeout/gmail/,
-  takeout/myactivity/ (ActivityNormalizer, MyActivityCli, MyActivityStream,
-  ProductSubdirScanner, SidecarArchiver, Tier1Store, TimelineStore), and the
-  six 5-to-12-file takeout/gemini/ subpackages (model, store including
-  MirrorMerger, catalog including BucketClassifier, digest, corpus, and quota)
-  with PackageExports leaf __init__.py loaders only, mirrored 1:1 by Test*.py
-  suites under qs/tests/python/mxy/qs/. Never add __init__.py to lib/,
+  ProviderSpec, ShimCleaner, Stream), cli/ (ChatCmd, HelpFormatter, MaintCmd,
+  MemoryQuotaCmd, QsCli, ShellRepl, StreamCmd, StreamRegistry), daily/
+  (DailyHtmlRenderer, DailyTimelineCli, DayTimelineLoader), diary/, memory/,
+  privacy/ (PrivacyAuditor, SensitivityClassifier), proto/, streams/
+  (BaseStreamCli, BaseTier1Store, BaseTimelineStore, HostLayout, HostStream),
+  streams/bash/, streams/chrome/, streams/dmarc/, streams/emacs/, streams/food/,
+  streams/hostmon/, streams/journal/, streams/vlc/, web/, takeout/ (including
+  AcquisitionGuide, StreamRouter, TakeoutCatalog, TakeoutExtractor),
+  takeout/tier1/, takeout/chrome/ (BookmarksHtmlParser, ChromeHistoryStreamer,
+  ChromeMetaParser, ChromeTakeoutCli, ChromeTakeoutStream, Tier1Store,
+  TimelineStore, VisitUnifier), takeout/contacts/ (ContactMerger, ContactsCli,
+  ContactsStream, PersonDirectory, SidecarArchiver, Tier1Store, TreeStore,
+  VcardParser), takeout/gchat/, takeout/gemini_cfg/ (ConfigStore,
+  GemSkillParser, GeminiConfigStream, ScheduleParser, Tier1Store),
+  takeout/gmail/, takeout/myactivity/ (ActivityNormalizer, MyActivityCli,
+  MyActivityStream, ProductSubdirScanner, SidecarArchiver, Tier1Store,
+  TimelineStore), and the six 5-to-12-file takeout/gemini/ subpackages (model,
+  store including MirrorMerger, catalog including BucketClassifier, digest,
+  corpus including HcipRubricPacker, HcipWaveChainer, and HcipWaveEmitter, and
+  quota) with PackageExports leaf __init__.py loaders only, mirrored 1:1 by
+  Test*.py suites under qs/tests/python/mxy/qs/. Never add __init__.py to lib/,
   lib/python/, wmc/, tests/, tests/python/, or tests/python/mxy/.
-- **Clean 7-Command CLI & Dynamic Stream Discovery:** Route all new CLI
-  functionality through mxy.qs.cli.QsCli (qs/bin/qs.py) under the 7 clean
-  noun/verb commands (get, stream, daily, chat, memory, quota, maint) while
+- **dnd-Style 7-Category CLI, Interactive REPL, & Dynamic Discovery:** Route CLI
+  commands through mxy.qs.cli.QsCli (qs/bin/mqs and qs/bin/qs.py) across the 7
+  categorized noun/verb families (get|gt, stream|st, daily|dl, chat|ch,
+  memory|mm, quota|qt, maint|mt) plus shell|sh (mxy.qs.cli.ShellRepl) while
   preserving hidden legacy compatibility in QsCli and qs/bin/qs_takeout.py.
-  Discover concrete mxy.qs.Stream plugins dynamically via
-  mxy.qs.cli.StreamRegistry (pkgutil/importlib) with zero hardcoded stream
-  registries so concurrent stream plugins slot in automatically.
+  Format --help, -h, and helpsh via mxy.qs.cli.HelpFormatter with column-28
+  aligned descriptions and zero ASCII tree glyphs, and discover concrete
+  mxy.qs.Stream plugins dynamically via mxy.qs.cli.StreamRegistry.
+- **HCIP 5-File Chat Synthesis & Sensitivity Quarantine:** Filter classified
+  hcip chats and chain non-truncated Layer-A and Layer-B 5-file synthesis waves
+  via mqs chat hcip-waves (HcipWaveChainer, HcipWaveEmitter, and
+  HcipRubricPacker), strictly excluding [X] and /x SENSITIVE-tainted chats,
+  compiling full synthesis schema rubrics, exporting missing transcript.md and
+  conversation.md files, and syncing {transcript,analysis,summary,details,
+  conversation}.md across qs/data/analysis/ and qs/data/hcip_chats/.
 - **Non-Destructive Privacy Overlay & Daily HTML Timelines:** Never mutate
   verbatim Tier-1 or Tier-2 records for privacy filtering. Classify events at
   read time via mxy.qs.privacy.SensitivityClassifier (PUBLIC < PERSONAL <
@@ -71,16 +80,12 @@ Agents modifying qs MUST enforce these project-specific invariants:
 - **Tracked vs. Gitignored Hygiene:** Track qs/project.json, qs/.gitignore,
   qs/Makefile, qs/requirements.txt, library classes and boundary shims under
   qs/lib/python/, standalone collectors under qs/lib/{bash,emacs}/, CLI scripts
-  under qs/bin/, static portal assets under qs/web/, unit tests and anonymized
-  synthetic prototype fixtures (including qs/tests/fixtures/takeout/contacts/)
-  under qs/tests/, and governance docs under qs/docs/. Keep personal Takeout
-  exports, qs/data/raw/host, qs/data/raw/hostmon/, CAS symlinks, stream_cas
-  shards (including qs/data/stream_cas/chrome_takeout/,
-  qs/data/stream_cas/contacts/, qs/data/stream_cas/gactivity/,
-  qs/data/stream_cas/gemini_config/, and qs/data/stream_cas/hostmon/),
-  qs/data/stream/ (including qs/data/stream/chrome_takeout/,
-  qs/data/stream/contacts/, qs/data/stream/gactivity/,
-  qs/data/stream/gemini_config/, and qs/data/stream/hostmon/), generated HTML
-  timelines under qs/data/daily/, mirrors, provenance ledgers, memory stores,
-  CLI bundles, and staged portal artifacts gitignored under qs/data/, and keep
-  personal privacy rules outside Git at ~/.config/wmc/qs/privacy.json.
+  under qs/bin/ (including mqs and qs.py), static portal assets under qs/web/,
+  unit tests and anonymized synthetic fixtures under qs/tests/, and governance
+  docs under qs/docs/. Keep personal Takeout exports, qs/data/raw/, CAS
+  symlinks, qs/data/stream_cas/, qs/data/stream/, generated HTML timelines
+  under qs/data/daily/, normalized HCIP 5-file folders under
+  qs/data/hcip_chats/, mirrors, provenance ledgers, memory stores, CLI wave and
+  rubric bundles under qs/data/bundles/, and staged portal artifacts gitignored
+  under qs/data/, and keep personal privacy rules outside Git at
+  ~/.config/wmc/qs/privacy.json.

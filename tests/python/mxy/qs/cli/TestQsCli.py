@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Unit tests for mxy.qs.cli.QsCli clean 7-command router and legacy dispatch."""
+"""Unit tests for mxy.qs.cli.QsCli dnd help, shell REPL, aliases, and legacy."""
 
 import contextlib
 import importlib
+import importlib.machinery
+import importlib.util
 import io
 import json
 from pathlib import Path
@@ -20,12 +22,11 @@ for _cand in (
     if _cand.is_dir() and str(_cand) not in sys.path:
         sys.path.insert(0, str(_cand))
 
-from mxy import qs  # noqa: E402  # Paths
-from mxy.qs import cli  # noqa: E402  # QsCli
+from mxy.qs import cli  # noqa: E402  # HelpFormatter, QsCli
 
 
 class TestQsCli(unittest.TestCase):
-    """Verify clean 7-command top-level help and hidden legacy compatibility."""
+    """Verify dnd-style top-level help, shell REPL, aliases, and legacy CLI."""
 
     @staticmethod
     def _makeWorkspace(tmp: str) -> Path:
@@ -35,8 +36,18 @@ class TestQsCli(unittest.TestCase):
             (root / "qs" / sub).mkdir(parents=True, exist_ok=True)
         return root
 
+    @staticmethod
+    def _loadBinModule(name: str, script_path: Path) -> object:
+        """Import an extensionless or .py CLI script from qs/bin by path."""
+        loader = importlib.machinery.SourceFileLoader(name, str(script_path))
+        spec = importlib.util.spec_from_loader(name, loader)
+        assert spec is not None and spec.loader is not None
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+
     def test_buildParser(self) -> None:
-        """Expose strictly the 7 clean noun/verb commands in top-level help."""
+        """Expose strictly the 7 clean noun/verb commands in top-level parser."""
         parser = cli.QsCli.buildParser()
         help_txt = parser.format_help()
         for cmd in ("get", "stream", "daily", "chat", "memory", "quota", "maint"):
@@ -45,9 +56,14 @@ class TestQsCli(unittest.TestCase):
             self.assertFalse(legacy in help_txt, f"Leaked legacy {legacy!r} in help")
 
     def test_normalizeArgv(self) -> None:
-        """Classify clean commands, rewrite aliases, and route legacy flags."""
+        """Classify clean commands, expand pipe aliases, and route legacy flags."""
         norm = cli.QsCli.normalizeArgv
         self.assertEqual(norm(["stream", "list"]), ("clean", ["stream", "list"]))
+        self.assertEqual(norm(["st", "ls"]), ("clean", ["stream", "list"]))
+        self.assertEqual(
+            norm(["ch", "hw", "--status"]),
+            ("clean", ["chat", "hcip-waves", "--status"]),
+        )
         self.assertEqual(
             norm(["--projects-root", "/tmp/p", "takeout", "get", "--dry-run"]),
             ("clean", ["--projects-root", "/tmp/p", "get", "takeout", "--dry-run"]),
@@ -57,17 +73,16 @@ class TestQsCli(unittest.TestCase):
             ("clean", ["quota", "status", "--days", "7", "--by-chat"]),
         )
         self.assertEqual(
+            norm(["qt", "--days", "7"]),
+            ("clean", ["quota", "status", "--days", "7"]),
+        )
+        self.assertEqual(
             norm(["memory", "--add", "note"]),
             ("legacy", ["memory", "--add", "note"]),
         )
-        self.assertEqual(
-            norm(["memory"]),
-            ("clean", ["memory", "compile"]),
-        )
-        self.assertEqual(
-            norm(["list", "--sources"]),
-            ("legacy", ["list", "--sources"]),
-        )
+        self.assertEqual(norm(["memory"]), ("clean", ["memory", "compile"]))
+        self.assertEqual(norm(["mm"]), ("clean", ["memory", "compile"]))
+        self.assertEqual(norm(["list", "--sources"]), ("legacy", ["list", "--sources"]))
 
     def test_buildLegacyParser(self) -> None:
         """Preserve legacy parser compatibility for existing unit-test callers."""
@@ -81,16 +96,20 @@ class TestQsCli(unittest.TestCase):
         self.assertEqual(h_args.subcommand, "bash")
 
     def test_main_clean(self) -> None:
-        """Execute clean 7-command invocations end-to-end via QsCli.main."""
+        """Execute clean 7-command and pipe-alias invocations via QsCli.main."""
         with tempfile.TemporaryDirectory() as tmp:
             root = self._makeWorkspace(tmp)
             root_s = str(root)
             for argv, expected_key in (
                 (["--projects-root", root_s, "get", "catalog", "--tier", "A", "--json"], "count"),
+                (["--projects-root", root_s, "gt", "ct", "--tier", "A", "--json"], "count"),
                 (["--projects-root", root_s, "stream", "list", "--json"], "streams"),
+                (["--projects-root", root_s, "st", "ls", "--json"], "streams"),
                 (["--projects-root", root_s, "daily", "--json"], "max_tier"),
+                (["--projects-root", root_s, "dl", "al", "--json"], "max_tier"),
                 (["--projects-root", root_s, "quota", "status", "--days", "7", "--json"], "window_hours"),
                 (["--projects-root", root_s, "maint", "audit-privacy", "--json"], "events_scanned"),
+                (["--projects-root", root_s, "mt", "ap", "--json"], "events_scanned"),
             ):
                 buf = io.StringIO()
                 with contextlib.redirect_stdout(buf):
@@ -156,13 +175,69 @@ class TestQsCli(unittest.TestCase):
             self.assertTrue(json.loads(buf_mig.getvalue())["dry_run"])
 
     def test_main_help(self) -> None:
-        """Return 0 and print clean 7-command help when invoked with no args."""
-        buf = io.StringIO()
-        with contextlib.redirect_stdout(buf):
-            rc = cli.QsCli.main([])
-        self.assertEqual(rc, 0)
-        out = buf.getvalue()
-        self.assertTrue("daily" in out and "maint" in out, out[:160])
+        """Render canonical dnd help on [], --help, -h, helpsh, and categories."""
+        exe = "/opt/metaxy/qs/bin/mqs"
+        expected = cli.HelpFormatter.renderHelpsh(exec_path=exe)
+        for argv in ([], ["--help"], ["-h"], ["helpsh"], ["help"]):
+            buf = io.StringIO()
+            rc = cli.QsCli.main(argv, exec_path=exe, out_stream=buf)
+            self.assertEqual(rc, 0, argv)
+            self.assertEqual(buf.getvalue(), expected, argv)
+
+        cat_buf = io.StringIO()
+        rc_cat = cli.QsCli.main(["ch", "--help"], exec_path=exe, out_stream=cat_buf)
+        self.assertEqual(rc_cat, 0)
+        self.assertEqual(cat_buf.getvalue(), cli.HelpFormatter.renderCatHelp("chat"))
+
+    def test_main_shell(self) -> None:
+        """Run interactive shell|sh REPL and one-shot shell pass-through."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._makeWorkspace(tmp)
+            root_s = str(root)
+
+            one_buf = io.StringIO()
+            rc_one = cli.QsCli.main(
+                ["--projects-root", root_s, "sh", "gt", "ct", "--tier", "A", "--json"],
+                out_stream=one_buf,
+            )
+            self.assertEqual(rc_one, 0)
+            self.assertEqual(json.loads(one_buf.getvalue())["count"], 7)
+
+            script = io.StringIO("# repl test\n?\nhelp mt\nsh\nst ls --json\nquit\n")
+            out_buf = io.StringIO()
+            err_buf = io.StringIO()
+            rc_repl = cli.QsCli.main(
+                ["--projects-root", root_s, "shell"],
+                exec_path="/opt/metaxy/qs/bin/mqs",
+                in_stream=script,
+                out_stream=out_buf,
+                err_stream=err_buf,
+            )
+            self.assertEqual(rc_repl, 0)
+            out_txt = out_buf.getvalue()
+            self.assertTrue("The CLI for Metaxy Quantified Self & Digital Twin." in out_txt)
+            self.assertTrue("maint|mt" in out_txt)
+            self.assertTrue('"streams"' in out_txt)
+            self.assertTrue("Already inside the mqs interactive shell." in err_buf.getvalue())
+
+    def test_flow_entrypoints(self) -> None:
+        """Verify qs/bin/mqs and qs/bin/qs.py emit their resolved exe paths."""
+        mqs_path = (PROJECT_ROOT / "bin" / "mqs").resolve()
+        qs_path = (PROJECT_ROOT / "bin" / "qs.py").resolve()
+        mqs_mod = self._loadBinModule("_test_bin_mqs", mqs_path)
+        qs_mod = self._loadBinModule("_test_bin_qs", qs_path)
+
+        for mod, resolved in ((mqs_mod, mqs_path), (qs_mod, qs_path)):
+            for flag in ("--help", "-h", "helpsh"):
+                buf = io.StringIO()
+                with contextlib.redirect_stdout(buf):
+                    rc = mod.main([flag])  # type: ignore[attr-defined]
+                self.assertEqual(rc, 0)
+                first_line = buf.getvalue().splitlines()[0]
+                self.assertEqual(
+                    first_line,
+                    f"{resolved} The CLI for Metaxy Quantified Self & Digital Twin.",
+                )
 
     def test_flow_export(self) -> None:
         """Verify PEP 549 package export unwraps QsCli cleanly."""

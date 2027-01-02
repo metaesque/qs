@@ -1,13 +1,16 @@
 """Top-level 7-command noun/verb QS CLI router with hidden legacy dispatch."""
 
 import argparse
+import contextlib
 import re
 import sys
-from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, TextIO, Tuple
 
 from .ChatCmd import ChatCmd
+from .HelpFormatter import HelpFormatter
 from .MaintCmd import MaintCmd
 from .MemoryQuotaCmd import MemoryQuotaCmd
+from .ShellRepl import ShellRepl
 from .StreamCmd import StreamCmd
 from .StreamRegistry import StreamRegistry
 from mxy import qs  # PathMigrator, Paths, ShimCleaner
@@ -198,9 +201,28 @@ class QsCli:
         return None
 
     @classmethod
+    def _splitGlobalOpts(
+        cls, argv: Sequence[str]
+    ) -> Tuple[List[str], List[str]]:
+        """Split leading global --projects-root and --archive-root options."""
+        tokens = [str(t) for t in argv]
+        idx = 0
+        n = len(tokens)
+        while idx < n:
+            tok = tokens[idx]
+            if tok in cls._ROOT_VALUE_OPTS and (idx + 1) < n:
+                idx += 2
+                continue
+            if any(tok.startswith(f"{opt}=") for opt in cls._ROOT_VALUE_OPTS):
+                idx += 1
+                continue
+            break
+        return tokens[:idx], tokens[idx:]
+
+    @classmethod
     def normalizeArgv(cls, argv: Sequence[str]) -> Tuple[str, List[str]]:
         """Classify argv into ('clean', rewritten) or ('legacy', original)."""
-        tokens = [str(t) for t in argv]
+        tokens = HelpFormatter.expandArgv([str(t) for t in argv])
         cmd_idx = cls._findCommandIndex(tokens)
         if cmd_idx is None:
             return "clean", tokens
@@ -310,6 +332,9 @@ class QsCli:
         if cmd == "get":
             return MaintCmd.runGet(paths, args)
         if cmd == "stream":
+            if not getattr(args, "stream_action", None):
+                sys.stdout.write(HelpFormatter.renderCatHelp("stream"))
+                return 0
             return StreamCmd.runCli(paths, args, registry=registry)
         if cmd == "daily":
             return daily.DailyTimelineCli.runCli(paths, args)
@@ -321,7 +346,7 @@ class QsCli:
             return MemoryQuotaCmd.runQuota(paths, args)
         if cmd == "maint":
             if not getattr(args, "maint_action", None):
-                cls.buildParser().parse_args(["maint", "-h"])
+                sys.stdout.write(HelpFormatter.renderCatHelp("maint"))
                 return 0
             return MaintCmd.runMaint(paths, args)
         raise ValueError(f"Unknown command: {cmd!r}")
@@ -381,15 +406,49 @@ class QsCli:
         raise ValueError(f"Unknown legacy command: {cmd!r}")
 
     @classmethod
-    def main(cls, argv: Optional[Sequence[str]] = None) -> int:
-        """Parse argv via clean or hidden legacy dispatcher and execute."""
-        raw_argv = list(sys.argv[1:] if argv is None else argv)
+    def _dispatchParsed(
+        cls,
+        raw_argv: Sequence[str],
+        *,
+        exec_path: Optional[str] = None,
+        in_stream: Optional[TextIO] = None,
+        out_stream: Optional[TextIO] = None,
+        err_stream: Optional[TextIO] = None,
+    ) -> int:
+        """Handle dnd help, shell REPL, or clean/legacy command execution."""
+        out = out_stream if out_stream is not None else sys.stdout
+        err = err_stream if err_stream is not None else sys.stderr
+        help_hit = HelpFormatter.inspectHelp(raw_argv)
+        if help_hit is not None:
+            kind, cat = help_hit
+            if kind == "category":
+                out.write(HelpFormatter.renderCatHelp(cat))
+            else:
+                out.write(HelpFormatter.renderHelpsh(exec_path=exec_path))
+            return 0
+
+        lead_opts, rest = cls._splitGlobalOpts(raw_argv)
+        if rest and rest[0].lower() in ("shell", "sh"):
+            repl = ShellRepl(
+                executor=lambda toks: cls.main(
+                    [*lead_opts, *toks],
+                    exec_path=exec_path,
+                    in_stream=in_stream,
+                    out_stream=out_stream,
+                    err_stream=err_stream,
+                ),
+                in_stream=in_stream,
+                out_stream=out,
+                err_stream=err,
+            )
+            return int(repl.run(rest[1:]))
+
         mode, eff_argv = cls.normalizeArgv(raw_argv)
         reg = StreamRegistry()
         parser = cls.buildParser() if mode == "clean" else cls.buildLegacyParser(registry=reg)
         args = parser.parse_args(eff_argv)
         if not args.subcommand:
-            parser.print_help()
+            out.write(HelpFormatter.renderHelpsh(exec_path=exec_path))
             return 0
 
         paths = qs.Paths(projectsRoot=args.projects_root, archiveRoot=args.archive_root)
@@ -406,5 +465,30 @@ class QsCli:
                 return int(cls.runClean(paths, args, registry=reg))
             return int(cls.runLegacy(paths, args, registry=reg))
         except (ValueError, re.error) as exc:
-            print(f"Error: {exc}", file=sys.stderr)
+            print(f"Error: {exc}", file=err)
             return 1
+
+    @classmethod
+    def main(
+        cls,
+        argv: Optional[Sequence[str]] = None,
+        *,
+        exec_path: Optional[str] = None,
+        in_stream: Optional[TextIO] = None,
+        out_stream: Optional[TextIO] = None,
+        err_stream: Optional[TextIO] = None,
+    ) -> int:
+        """Parse argv via dnd help, shell REPL, or clean/legacy router."""
+        raw_argv = list(sys.argv[1:] if argv is None else argv)
+        with contextlib.ExitStack() as stack:
+            if out_stream is not None:
+                stack.enter_context(contextlib.redirect_stdout(out_stream))
+            if err_stream is not None:
+                stack.enter_context(contextlib.redirect_stderr(err_stream))
+            return cls._dispatchParsed(
+                raw_argv,
+                exec_path=exec_path,
+                in_stream=in_stream,
+                out_stream=out_stream,
+                err_stream=err_stream,
+            )

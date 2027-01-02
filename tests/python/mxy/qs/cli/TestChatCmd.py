@@ -21,8 +21,8 @@ for _cand in (
         sys.path.insert(0, str(_cand))
 
 from mxy import qs  # noqa: E402  # Paths
-from mxy.qs import cli  # noqa: E402  # ChatCmd
-from mxy.qs.takeout.gemini import store  # noqa: E402  # GeminiStream
+from mxy.qs import cli  # noqa: E402  # ChatCmd, QsCli
+from mxy.qs.takeout.gemini import corpus, model, store  # noqa: E402  # HcipRubricPacker, Chat, Prompt, Response, Turn, GeminiStream, IntermediaryStore
 
 
 class TestChatCmd(unittest.TestCase):
@@ -80,7 +80,7 @@ class TestChatCmd(unittest.TestCase):
         return paths
 
     def test_configureParser(self) -> None:
-        """Register all 15 qs chat subcommands including classify and rename."""
+        """Register all 16 qs chat subcommands including hcip-waves."""
         parser = argparse.ArgumentParser()
         sub = parser.add_subparsers(dest="cmd")
         cli.ChatCmd.configureParser(sub)
@@ -100,6 +100,7 @@ class TestChatCmd(unittest.TestCase):
             (["chat", "audit-titles"], "audit-titles"),
             (["chat", "classify", "--json"], "classify"),
             (["chat", "export-hcip"], "export-hcip"),
+            (["chat", "hcip-waves", "--status"], "hcip-waves"),
         ):
             ns = parser.parse_args(argv)
             self.assertEqual(ns.chat_action, expected, argv)
@@ -330,6 +331,101 @@ class TestChatCmd(unittest.TestCase):
             payload = json.loads(buf.getvalue())
             self.assertEqual(payload["total_chats"], 1)
             self.assertIn("primary_counts", payload)
+
+    @staticmethod
+    def _seedWaveWorkspace(tmp: str) -> qs.Paths:
+        """Seed clean and [X]/'/x'-tainted HCIP chats plus rubric prompts."""
+        root = (Path(tmp).resolve() / "projects").resolve()
+        for proj in ("qs", "hcip"):
+            for sub in ("bin", "data", "docs", "lib", "tests"):
+                (root / proj / sub).mkdir(parents=True, exist_ok=True)
+        p_dir = root / "config" / "prompts"
+        (p_dir / "profiles").mkdir(parents=True, exist_ok=True)
+        (p_dir / "snippets").mkdir(parents=True, exist_ok=True)
+        (root / "AGENTS.md").write_text("# Agents\n", encoding="utf-8")
+        (p_dir / "profiles" / "gemini_web.md").write_text("# Web\n", encoding="utf-8")
+        (root / "hcip" / "data" / "hcip_llm_v12.md").write_text("# HCIP v12\n", encoding="utf-8")
+        (p_dir / "corpus_chat_summary_turn1_v11.md").write_text("Layer A\n", encoding="utf-8")
+        (p_dir / "corpus_chat_details_turn2_v11.md").write_text("Layer B\n", encoding="utf-8")
+        for rel in corpus.HcipRubricPacker.SNIPPET_RELS:
+            dst = root / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.write_text(f"Snippet {dst.name}\n", encoding="utf-8")
+        paths = qs.Paths(projectsRoot=root, environ={})
+        p_ok = "Evaluate 800 VDC microgrid busway sizing and Venlo 50C heat rejection."
+        r_ok = "Verified dual-ring 800 VDC dispatch at 2.5 MW with closed-loop Venlo buffer."
+        chats = [
+            model.Chat(
+                chat_id="hcip_ok",
+                account="wade",
+                title="hcip: 800 VDC Microgrid",
+                turns=[model.Turn("hcip_ok", "2026-12-20T10:00:00Z", "2026-12-20T10:00:00Z", 1797760800.0, "2026-12-20", model.Prompt(p_ok), model.Response(r_ok), turn_index=1)],
+            ),
+            model.Chat(
+                chat_id="hcip_tx",
+                account="wade",
+                title="hcip: Mixed Taint X",
+                turns=[model.Turn("hcip_tx", "2026-12-20T10:05:00Z", "2026-12-20T10:05:00Z", 1797761100.0, "2026-12-20", model.Prompt("[X] Private note"), model.Response(r_ok), turn_index=1)],
+            ),
+            model.Chat(
+                chat_id="hcip_ts",
+                account="wade",
+                title="hcip: Mixed Taint Slash",
+                turns=[model.Turn("hcip_ts", "2026-12-20T10:10:00Z", "2026-12-20T10:10:00Z", 1797761400.0, "2026-12-20", model.Prompt(p_ok), model.Response("/x Private reply"), turn_index=1)],
+            ),
+        ]
+        store.IntermediaryStore(paths, "wade").upsertChats(chats)
+        return paths
+
+    def test_runCli_waves(self) -> None:
+        """Dispatch mqs chat hcip-waves and ch hw excluding [X]/'/x' chats."""
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = self._seedWaveWorkspace(tmp)
+            parser = argparse.ArgumentParser()
+            cli.ChatCmd.configureParser(parser.add_subparsers(dest="cmd"))
+
+            st_buf = io.StringIO()
+            with contextlib.redirect_stdout(st_buf):
+                rc_st = cli.ChatCmd.runCli(
+                    paths, parser.parse_args(["chat", "hcip-waves", "--status"])
+                )
+            self.assertEqual(rc_st, 0)
+            st_txt = st_buf.getvalue()
+            self.assertTrue("[HCIP-WAVES STATUS]" in st_txt, st_txt[:120])
+            self.assertTrue("SensExcl=2" in st_txt, st_txt[:160])
+
+            pf_buf = io.StringIO()
+            rc_pf = cli.QsCli.main(
+                [
+                    "--projects-root",
+                    str(paths.projects_root),
+                    "ch",
+                    "hw",
+                    "--preflight",
+                    "--target-version",
+                    "12",
+                    "--json",
+                ],
+                out_stream=pf_buf,
+            )
+            self.assertEqual(rc_pf, 0)
+            pf_doc = json.loads(pf_buf.getvalue())
+            self.assertEqual(pf_doc["hcip_chat_count"], 1)
+            self.assertEqual(pf_doc["excluded_sensitive_ids"], ["hcip_ts", "hcip_tx"])
+            self.assertEqual(len(pf_doc["layer_a_waves"]), 1)
+            self.assertTrue((paths.chatAnalysisDir("hcip_ok") / "transcript.md").is_file())
+            self.assertTrue((paths.chatAnalysisDir("hcip_ok") / "conversation.md").is_file())
+
+            sg_buf = io.StringIO()
+            with contextlib.redirect_stdout(sg_buf):
+                rc_sg = cli.ChatCmd.runCli(
+                    paths,
+                    parser.parse_args(
+                        ["chat", "hcip-waves", "--stage-next", "--dry-run", "--target-version", "12"]
+                    ),
+                )
+            self.assertEqual(rc_sg, 0)
+            self.assertTrue("[STAGE-NEXT] Queued hcip-la-w01" in sg_buf.getvalue())
 
     def test_flow_export(self) -> None:
         """Verify PEP 549 package export unwraps ChatCmd cleanly."""
